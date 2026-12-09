@@ -53,6 +53,11 @@ def validate_plugin(plugin_root: Path) -> None:
     assets_dir = plugin_root / "assets"
     asset_files(plugin_root)
 
+    for thumb_key in ("icon", "voiceSkinThumbnail"):
+        thumb_ref = manifest.get(thumb_key)
+        if thumb_ref and not (assets_dir / thumb_ref).is_file():
+            raise ValueError(f"Missing {thumb_key} asset: assets/{thumb_ref}")
+
     dashboard = manifest.get("dashboard", {})
     for skin in dashboard.get("skins", []):
         for ref in [skin.get("skin"), *skin.get("fonts", [])]:

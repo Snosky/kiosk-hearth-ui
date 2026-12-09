@@ -24,5 +24,15 @@
     "warm-stone": {
       "name": "Warm Stone"
     }
+  },
+  "voice_skin": {
+    "brand": "Hearth UI",
+    "state_listening": "Listening…",
+    "state_processing": "Thinking…",
+    "state_responding": "Responding",
+    "state_error": "Error",
+    "state_announcement": "Announcement",
+    "quote_open": "“",
+    "quote_close": "”"
   }
 }

@@ -47,11 +47,17 @@ def run_java_tests(requested_platform: str | None) -> None:
             os.environ.get("ANDROID_SDK_ROOT", str(Path.home() / "android-sdk")),
         )
     )
+    if requested_platform is None and not (sdk_root / "platforms").is_dir():
+        print("Android SDK not installed; skipping Java compilation and tests.")
+        return
     platform = str(android_platform(sdk_root, requested_platform))
     sources = [
         *sorted((ROOT / "sdk/src").rglob("*.java")),
         *sorted((ROOT / "src").rglob("*.java")),
         *test_sources,
+    ]
+    test_classes = [
+        "fr.snosky.hearthui.VoiceSkinControllerTest",
     ]
     with tempfile.TemporaryDirectory(prefix="hearth-ui-test-") as directory:
         subprocess.run(
@@ -67,6 +73,21 @@ def run_java_tests(requested_platform: str | None) -> None:
             ],
             check=True,
         )
+        for test_class in test_classes:
+            class_file = Path(directory) / (test_class.replace(".", "/") + ".class")
+            if not class_file.is_file():
+                continue
+            subprocess.run(
+                [
+                    java_tool("java"),
+                    "-ea",
+                    "-cp",
+                    os.pathsep.join([directory, platform]),
+                    test_class,
+                ],
+                check=True,
+                cwd=ROOT,
+            )
 
 
 if __name__ == "__main__":

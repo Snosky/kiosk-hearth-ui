@@ -24,5 +24,15 @@
     "warm-stone": {
       "name": "Pierre Chaude"
     }
+  },
+  "voice_skin": {
+    "brand": "Hearth UI",
+    "state_listening": "Écoute…",
+    "state_processing": "Réflexion…",
+    "state_responding": "Réponse",
+    "state_error": "Erreur",
+    "state_announcement": "Annonce",
+    "quote_open": "« ",
+    "quote_close": " »"
   }
 }

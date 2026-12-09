@@ -6,9 +6,11 @@
   "version": "0.1.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
+  "entryClass": "fr.snosky.hearthui.HearthUiPlugin",
   "description": "Warm, tactile, multilingual Design System plugin for Kiosk Satellite native dashboards.",
   "author": "snosky",
   "license": "Apache-2.0",
+  "voiceSkinThumbnail": "voice-skin.png",
   "capabilities": [
     "dashboard.skin",
     "dashboard.card",
@@ -48,5 +50,37 @@
     ],
     "cards": []
   },
-  "settings": []
+  "settings": [
+    {
+      "key": "voicePalette",
+      "type": "select",
+      "title": "Voice Skin palette",
+      "default": "Walnut & Honey",
+      "options": [
+        "Walnut & Honey",
+        "Nocturnal Plum",
+        "Bronze & Espresso",
+        "Warm Stone",
+        "Follow Kiosk Satellite theme"
+      ],
+      "group": "Voice Assistant (Voice Skin)",
+      "description": "Warm palette applied to the organic Voice Skin pill and transcription card."
+    },
+    {
+      "key": "voiceMatchEntity",
+      "type": "entity",
+      "title": "Voice Match speaker sensor",
+      "default": "",
+      "group": "Voice Assistant (Voice Skin)",
+      "description": "Optional sensor.* entity exposing the recognized speaker name."
+    },
+    {
+      "key": "voiceShowTools",
+      "type": "boolean",
+      "title": "Show active tool badge",
+      "default": true,
+      "group": "Voice Assistant (Voice Skin)",
+      "description": "Display a subtle badge when Home Assistant tools run during a voice turn."
+    }
+  ]
 }

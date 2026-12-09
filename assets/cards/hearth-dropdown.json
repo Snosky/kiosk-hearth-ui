@@ -1,0 +1,74 @@
+{
+  "type": "box",
+  "padding": [
+    0,
+    14
+  ],
+  "tap": {
+    "action": "navigate",
+    "navigation_path": "='ks://plugin/hearth-ui/openDropdown/' + (entity.id ?? '_')"
+  },
+  "child": {
+    "type": "row",
+    "fill": true,
+    "gap": 12,
+    "align": "center",
+    "children": [
+      {
+        "type": "box",
+        "width": "=config.compact ? size.disc * 0.88 : size.disc",
+        "height": "=config.compact ? size.disc * 0.88 : size.disc",
+        "radius": 12,
+        "fill": "=alpha(skin.primary, 0.16)",
+        "border": "=alpha(skin.primary, 0.34)",
+        "border_width": 1,
+        "align": "center",
+        "child": {
+          "type": "icon",
+          "icon": "=config.icon != null && config.icon != '' ? config.icon : (card.icon ?? 'mdi:form-dropdown')",
+          "size": "=config.compact ? size.disc * 0.48 : size.disc * 0.54",
+          "color": "skin.primary"
+        }
+      },
+      {
+        "type": "column",
+        "flex": 1,
+        "align": "start",
+        "justify": "center",
+        "gap": 2,
+        "children": [
+          {
+            "type": "text",
+            "text": "=config.title != null && config.title != '' ? config.title : card.name",
+            "size": "=config.compact ? size.state : size.name",
+            "weight": "semibold",
+            "color": "skin.text",
+            "max_lines": 1
+          },
+          {
+            "type": "text",
+            "text": "=entity.state ?? '\u2014'",
+            "size": "=size.state",
+            "weight": "medium",
+            "color": "skin.primary",
+            "max_lines": 1
+          }
+        ]
+      },
+      {
+        "type": "box",
+        "width": 30,
+        "height": 30,
+        "radius": 10,
+        "fill": "skin.box",
+        "align": "center",
+        "child": {
+          "type": "icon",
+          "icon": "mdi:chevron-down",
+          "size": 18,
+          "color": "skin.muted"
+        }
+      }
+    ]
+  }
+}

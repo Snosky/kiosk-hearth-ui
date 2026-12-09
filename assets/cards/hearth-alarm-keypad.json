@@ -1,0 +1,110 @@
+{
+  "type": "box",
+  "padding": [
+    0,
+    12
+  ],
+  "fill": "=config.compact && (entity.state == 'triggered' || entity.state == 'pending') ? '#f26d782b' : (config.compact && entity.state != 'disarmed' && entity.state != null ? alpha(skin.primary, 0.2) : 'transparent')",
+  "border": "=config.compact && (entity.state == 'triggered' || entity.state == 'pending') ? '#f26d78a6' : (config.compact && entity.state != 'disarmed' && entity.state != null ? alpha(skin.primary, 0.45) : 'transparent')",
+  "border_width": 1,
+  "animate": 200,
+  "tap": {
+    "action": "navigate",
+    "navigation_path": "='ks://plugin/hearth-ui/openAlarmKeypad/' + (entity.id ?? '_') + '/' + (config.pause_entity != null && config.pause_entity != '' ? config.pause_entity : '_') + '/' + (config.openings_entity != null && config.openings_entity != '' ? config.openings_entity : '_')"
+  },
+  "child": {
+    "type": "stack",
+    "fill": true,
+    "children": [
+      {
+        "type": "row",
+        "fill": true,
+        "align": "center",
+        "justify": "center",
+        "gap": 7,
+        "visible": "=config.compact == true",
+        "children": [
+          {
+            "type": "icon",
+            "icon": "=entity.state == 'triggered' || entity.state == 'pending' ? 'mdi:shield-alert' : (entity.state == 'armed_night' ? 'mdi:weather-night' : (entity.state == 'disarmed' ? 'mdi:shield-check-outline' : 'mdi:shield-lock'))",
+            "size": "=size.disc * 0.56 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+            "color": "=entity.state == 'triggered' || entity.state == 'pending' ? '#f26d78' : (entity.state == 'arming' || (entity.state == 'disarmed' && config.pause_entity != null && config.pause_entity != '' && state(config.pause_entity) == 'on') ? '#f0b143' : (entity.state == 'disarmed' ? '#45c289' : skin.primary))"
+          },
+          {
+            "type": "text",
+            "text": "=entity.state == 'triggered' ? (data.i18n.alarm_short_triggered ?? 'ALARM!') : (entity.state == 'pending' ? (data.i18n.alarm_short_pending ?? 'PIN!') : (entity.state == 'arming' ? (data.i18n.alarm_short_arming ?? 'Arm.') : (entity.state == 'armed_night' ? (data.i18n.alarm_short_night ?? 'Night') : (entity.state == 'armed_away' ? (data.i18n.alarm_short_away ?? 'Away') : (entity.state == 'armed_vacation' ? (data.i18n.alarm_short_vacation ?? 'Vacation') : (config.pause_entity != null && config.pause_entity != '' && state(config.pause_entity) == 'on' ? (data.i18n.alarm_pause ?? 'Paused') : (config.title != null && config.title != '' ? config.title : (data.i18n.alarm_title_short ?? 'Alarm'))))))))",
+            "size": "=size.name * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+            "weight": "bold",
+            "color": "=entity.state == 'triggered' || entity.state == 'pending' ? '#f26d78' : (entity.state != 'disarmed' && entity.state != null ? skin.primary : skin.text)",
+            "max_lines": 1
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "fill": true,
+        "gap": 12,
+        "align": "center",
+        "visible": "=config.compact != true",
+        "children": [
+          {
+            "type": "box",
+            "width": "=size.disc * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+            "height": "=size.disc * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+            "radius": 12,
+            "fill": "=entity.state == 'triggered' ? '#f26d7833' : (entity.state == 'arming' || entity.state == 'pending' ? '#f0b14330' : (entity.state == 'disarmed' ? '#45c28926' : alpha(skin.primary, 0.22)))",
+            "border": "=entity.state == 'triggered' ? '#f26d78' : (entity.state == 'arming' || entity.state == 'pending' ? '#f0b143' : (entity.state == 'disarmed' ? '#45c28966' : alpha(skin.primary, 0.5)))",
+            "border_width": 1,
+            "align": "center",
+            "animate": 220,
+            "child": {
+              "type": "icon",
+              "icon": "=entity.state == 'triggered' ? 'mdi:shield-alert' : (entity.state == 'disarmed' ? 'mdi:shield-check-outline' : (entity.state == 'armed_night' ? 'mdi:shield-moon-outline' : 'mdi:shield-lock'))",
+              "size": "=size.disc * 0.56 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+              "color": "=entity.state == 'triggered' ? '#f26d78' : (entity.state == 'arming' || entity.state == 'pending' ? '#f0b143' : (entity.state == 'disarmed' ? '#45c289' : skin.primary))"
+            }
+          },
+          {
+            "type": "column",
+            "flex": 1,
+            "align": "start",
+            "justify": "center",
+            "gap": 2,
+            "children": [
+              {
+                "type": "text",
+                "text": "=config.title != null && config.title != '' ? config.title : (card.name ?? (data.i18n.alarm_title_default ?? 'Home Alarm'))",
+                "size": "=size.name * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+                "weight": "semibold",
+                "color": "skin.text",
+                "max_lines": 1
+              },
+              {
+                "type": "text",
+                "text": "=(entity.state == 'disarmed' ? (data.i18n.alarm_state_disarmed ?? 'Disarmed') : entity.state == 'armed_night' ? (data.i18n.alarm_state_armed_night ?? 'Armed \u00b7 Night') : entity.state == 'armed_away' ? (data.i18n.alarm_state_armed_away ?? 'Armed \u00b7 Away') : entity.state == 'armed_vacation' ? (data.i18n.alarm_state_armed_vacation ?? 'Armed \u00b7 Vacation') : entity.state == 'armed_home' ? (data.i18n.alarm_state_armed_home ?? 'Armed \u00b7 Home') : entity.state == 'arming' ? (data.i18n.alarm_state_arming ?? 'Arming\u2026') : entity.state == 'pending' ? (data.i18n.alarm_state_pending ?? 'Entry delay\u2026') : entity.state == 'triggered' ? (data.i18n.alarm_state_triggered ?? 'TRIGGERED!') : (card.state ?? (data.i18n.alarm_title_short ?? 'Alarm'))) + (config.openings_entity != null && config.openings_entity != '' && state(config.openings_entity) == 'on' ? (' \u00b7 ' + (data.i18n.alarm_openings_open ?? 'Opening open')) : '') + (config.pause_entity != null && config.pause_entity != '' && state(config.pause_entity) == 'on' ? (' \u00b7 ' + (data.i18n.alarm_pause ?? 'Paused')) : '')",
+                "size": "=size.state * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+                "weight": "medium",
+                "color": "=entity.state == 'triggered' ? '#f26d78' : (config.openings_entity != null && config.openings_entity != '' && state(config.openings_entity) == 'on' ? '#f0b143' : skin.muted)",
+                "max_lines": 1
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "width": "=34 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+            "height": "=34 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+            "radius": 11,
+            "fill": "skin.box",
+            "align": "center",
+            "child": {
+              "type": "icon",
+              "icon": "mdi:dialpad",
+              "size": "=19 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+              "color": "skin.primary"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

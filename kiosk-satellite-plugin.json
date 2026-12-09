@@ -20,7 +20,32 @@
     "voice.text"
   ],
   "dashboard": {
-    "skins": [],
+    "skins": [
+      {
+        "key": "walnut-honey",
+        "name": "Hearth UI - Walnut & Honey",
+        "skin": "skins/walnut-honey.json",
+        "fonts": ["fonts/PlusJakartaSans.ttf"]
+      },
+      {
+        "key": "nocturnal-plum",
+        "name": "Hearth UI - Nocturnal Plum",
+        "skin": "skins/nocturnal-plum.json",
+        "fonts": ["fonts/PlusJakartaSans.ttf"]
+      },
+      {
+        "key": "bronze-espresso",
+        "name": "Hearth UI - Bronze & Espresso",
+        "skin": "skins/bronze-espresso.json",
+        "fonts": ["fonts/PlusJakartaSans.ttf"]
+      },
+      {
+        "key": "warm-stone",
+        "name": "Hearth UI - Warm Stone",
+        "skin": "skins/warm-stone.json",
+        "fonts": ["fonts/PlusJakartaSans.ttf"]
+      }
+    ],
     "cards": []
   },
   "settings": []

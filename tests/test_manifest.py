@@ -24,11 +24,17 @@ class ManifestTest(unittest.TestCase):
             "license": "Apache-2.0",
             "capabilities": ["dashboard.skin", "dashboard.card"],
             "dashboard": {
-                "skins": [],
+                "skins": [
+                    {
+                        "key": "walnut-honey",
+                        "name": "Hearth UI - Walnut & Honey",
+                        "skin": "skins/walnut-honey.json",
+                    }
+                ],
                 "cards": [
                     {
                         "key": "media-player",
-                        "name": "Media Player",
+                        "name": "Hearth UI - Media Player",
                         "template": "cards/media-player.json",
                         "settings": [
                             {"key": "entity", "type": "entity", "name": "Player"},
@@ -53,6 +59,18 @@ class ManifestTest(unittest.TestCase):
     def test_rejects_duplicate_card_keys(self) -> None:
         data = self._valid_manifest()
         data["dashboard"]["cards"].append(dict(data["dashboard"]["cards"][0]))
+        with self.assertRaises(ValueError):
+            validate_manifest_data(data)
+
+    def test_rejects_card_without_prefix(self) -> None:
+        data = self._valid_manifest()
+        data["dashboard"]["cards"][0]["name"] = "Media Player"
+        with self.assertRaises(ValueError):
+            validate_manifest_data(data)
+
+    def test_rejects_skin_without_prefix(self) -> None:
+        data = self._valid_manifest()
+        data["dashboard"]["skins"][0]["name"] = "Walnut & Honey"
         with self.assertRaises(ValueError):
             validate_manifest_data(data)
 

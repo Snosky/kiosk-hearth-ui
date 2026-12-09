@@ -21,6 +21,7 @@ ALLOWED_CAPABILITIES = {
 }
 
 ALLOWED_CARD_SETTING_TYPES = {"entity", "text", "switch", "select", "number", "icon"}
+DISPLAY_NAME_PREFIX = "Hearth UI - "
 
 
 def validate_manifest_data(data: dict[str, Any]) -> None:
@@ -53,7 +54,30 @@ def validate_manifest_data(data: dict[str, Any]) -> None:
     if not isinstance(dashboard, dict):
         raise ValueError("dashboard must be an object")
 
+    _validate_skins(dashboard.get("skins", []))
     _validate_cards(dashboard.get("cards", []))
+
+
+def _validate_skins(skins: Any) -> None:
+    if not isinstance(skins, list):
+        raise ValueError("dashboard.skins must be a list")
+
+    seen_keys: set[str] = set()
+    for skin in skins:
+        if not isinstance(skin, dict):
+            raise ValueError("Each skin entry must be an object")
+        key = skin.get("key")
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("Each skin must define a non-empty 'key'")
+        if key in seen_keys:
+            raise ValueError(f"Duplicate skin key: {key}")
+        seen_keys.add(key)
+
+        name = skin.get("name")
+        if not isinstance(name, str) or not name.startswith(DISPLAY_NAME_PREFIX):
+            raise ValueError(f"Skin '{key}' name must start with '{DISPLAY_NAME_PREFIX}'")
+        if not isinstance(skin.get("skin"), str) or not skin["skin"].strip():
+            raise ValueError(f"Skin '{key}' must define a non-empty 'skin' path")
 
 
 def _validate_cards(cards: Any) -> None:
@@ -74,6 +98,8 @@ def _validate_cards(cards: Any) -> None:
         for field in ("name", "template"):
             if not isinstance(card.get(field), str) or not card[field].strip():
                 raise ValueError(f"Card '{key}' must define a non-empty '{field}'")
+        if not card["name"].startswith(DISPLAY_NAME_PREFIX):
+            raise ValueError(f"Card '{key}' name must start with '{DISPLAY_NAME_PREFIX}'")
 
         settings = card.get("settings", [])
         if not isinstance(settings, list):

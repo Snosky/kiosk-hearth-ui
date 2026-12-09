@@ -4,6 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## <small>0.2.1 (2026-12-09)</small>
+
+* fix(overlay): use HearthPalette.OPT_WALNUT_HONEY constant ([071cb55](https://github.com/Snosky/kiosk-hearth-ui/commit/071cb55))
+
 ## 0.2.0 (2026-12-09)
 
 * feat(cards): add auto-discovering AgendaController ([de7848c](https://github.com/Snosky/kiosk-hearth-ui/commit/de7848c))

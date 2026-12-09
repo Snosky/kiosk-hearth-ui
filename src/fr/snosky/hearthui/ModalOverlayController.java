@@ -36,7 +36,7 @@ final class ModalOverlayController {
 
     private PluginHost host;
     private boolean compactDevice;
-    private String paletteOption = HearthPalette.OPT_WALNUT;
+    private String paletteOption = HearthPalette.OPT_WALNUT_HONEY;
     private HearthI18n i18n;
     private Typeface cachedTypeface;
     private boolean typefaceLoaded;
@@ -83,13 +83,13 @@ final class ModalOverlayController {
 
     synchronized void attach(PluginHost host, String paletteOption, boolean compactDevice, HearthI18n i18n) {
         this.host = host;
-        this.paletteOption = paletteOption == null ? HearthPalette.OPT_WALNUT : paletteOption;
+        this.paletteOption = paletteOption == null ? HearthPalette.OPT_WALNUT_HONEY : paletteOption;
         this.compactDevice = compactDevice;
         this.i18n = i18n;
     }
 
     synchronized void configure(String paletteOption, HearthI18n i18n) {
-        this.paletteOption = paletteOption == null ? HearthPalette.OPT_WALNUT : paletteOption;
+        this.paletteOption = paletteOption == null ? HearthPalette.OPT_WALNUT_HONEY : paletteOption;
         this.i18n = i18n;
     }
 

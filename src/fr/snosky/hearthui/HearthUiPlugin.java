@@ -69,7 +69,7 @@ public final class HearthUiPlugin implements KioskPlugin {
         publishI18nData();
         publishClockData(true);
 
-        String paletteOpt = stringSetting(this.rawSettings, "voicePalette", HearthPalette.OPT_WALNUT);
+        String paletteOpt = stringSetting(this.rawSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
         voiceSkin.start(host, this.rawSettings, this.compactDevice);
         modalOverlay.attach(host, paletteOpt, this.compactDevice, this.i18n);
         agenda.attach(host, this.rawSettings, this.i18n, System.currentTimeMillis());
@@ -82,7 +82,7 @@ public final class HearthUiPlugin implements KioskPlugin {
         if (host == null) return;
         this.rawSettings = settings == null ? new HashMap<>() : new HashMap<>(settings);
         this.i18n = HearthI18n.load(host);
-        String paletteOpt = stringSetting(this.rawSettings, "voicePalette", HearthPalette.OPT_WALNUT);
+        String paletteOpt = stringSetting(this.rawSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
 
         publishI18nData();
         voiceSkin.configure(this.rawSettings);

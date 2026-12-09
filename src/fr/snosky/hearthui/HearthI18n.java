@@ -47,6 +47,18 @@ public final class HearthI18n {
         return (value != null && !value.isEmpty()) ? value : fallback;
     }
 
+    /** Returns a flat map of {@code cards.<key>} entries (without prefix) for {@code data.i18n.*}. */
+    public Map<String, Object> cardDataMap() {
+        Map<String, Object> out = new HashMap<>();
+        for (Map.Entry<String, String> entry : strings.entrySet()) {
+            String k = entry.getKey();
+            if (k != null && k.startsWith("cards.")) {
+                out.put(k.substring("cards.".length()), entry.getValue());
+            }
+        }
+        return out;
+    }
+
     private static void mergeFromHostAsset(PluginHost host, String relativePath, Map<String, String> target) {
         try {
             String assetPath = host.assetPath(relativePath);

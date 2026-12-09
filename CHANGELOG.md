@@ -4,9 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.2.1 (2026-12-09)</small>
+## <small>0.2.2 (2026-12-09)</small>
 
-* fix(overlay): use HearthPalette.OPT_WALNUT_HONEY constant ([071cb55](https://github.com/Snosky/kiosk-hearth-ui/commit/071cb55))
+* fix(overlay): use HaServiceClient.readEntity in ModalOverlayController ([c17f9b2](https://github.com/Snosky/kiosk-hearth-ui/commit/c17f9b2))
+* chore(ci): run local test suite in husky pre-commit hook ([f17e8fb](https://github.com/Snosky/kiosk-hearth-ui/commit/f17e8fb))
 
 ## 0.2.0 (2026-12-09)
 

@@ -4,10 +4,9 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.2.2 (2026-12-09)</small>
+## <small>0.2.3 (2026-12-09)</small>
 
-* fix(overlay): use HaServiceClient.readEntity in ModalOverlayController ([c17f9b2](https://github.com/Snosky/kiosk-hearth-ui/commit/c17f9b2))
-* chore(ci): run local test suite in husky pre-commit hook ([f17e8fb](https://github.com/Snosky/kiosk-hearth-ui/commit/f17e8fb))
+* fix(build): preserve assets/ prefix in plugin ZIP archive ([b06b5a1](https://github.com/Snosky/kiosk-hearth-ui/commit/b06b5a1))
 
 ## 0.2.0 (2026-12-09)
 

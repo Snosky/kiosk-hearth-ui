@@ -7,11 +7,9 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 import me.jxl.kiosk.plugins.PluginHost;
-import org.json.JSONObject;
 
 /**
  * Lightweight offline-first localization helper backed by {@code assets/i18n/<lang>.json},
@@ -57,7 +55,7 @@ public final class HearthI18n {
             if (!file.isFile()) return;
             String content = readUtf8(file);
             if (content.isEmpty()) return;
-            flattenJson("", new JSONObject(content), target);
+            JsonParser.flatten(content, target);
         } catch (Throwable ignored) {}
     }
 
@@ -75,20 +73,133 @@ public final class HearthI18n {
         return sb.toString();
     }
 
-    private static void flattenJson(String prefix, JSONObject obj, Map<String, String> out) {
-        Iterator<String> keys = obj.keys();
-        while (keys.hasNext()) {
-            String key = keys.next();
-            String fullKey = prefix.isEmpty() ? key : (prefix + "." + key);
-            Object val = obj.opt(key);
-            if (val instanceof JSONObject) {
-                flattenJson(fullKey, (JSONObject) val, out);
-            } else if (val instanceof String) {
-                String text = (String) val;
-                if (!text.isEmpty()) {
-                    out.put(fullKey, text);
+    /** Minimal zero-dependency JSON object flattener (avoids Android stub org.json in JVM tests). */
+    private static final class JsonParser {
+        private final String src;
+        private int pos;
+
+        private JsonParser(String src) {
+            this.src = src;
+        }
+
+        static void flatten(String json, Map<String, String> out) {
+            JsonParser p = new JsonParser(json);
+            p.skipWs();
+            if (p.peek() == '{') {
+                p.parseObject("", out);
+            }
+        }
+
+        private void parseObject(String prefix, Map<String, String> out) {
+            pos++; // '{'
+            skipWs();
+            if (peek() == '}') {
+                pos++;
+                return;
+            }
+            while (pos < src.length()) {
+                skipWs();
+                if (peek() != '"') break;
+                String key = parseString();
+                String fullKey = prefix.isEmpty() ? key : (prefix + "." + key);
+                skipWs();
+                if (peek() != ':') break;
+                pos++;
+                skipWs();
+                char ch = peek();
+                if (ch == '{') {
+                    parseObject(fullKey, out);
+                } else if (ch == '"') {
+                    String val = parseString();
+                    if (!val.isEmpty()) {
+                        out.put(fullKey, val);
+                    }
+                } else {
+                    skipValue();
+                }
+                skipWs();
+                if (peek() == ',') {
+                    pos++;
+                } else if (peek() == '}') {
+                    pos++;
+                    return;
+                } else {
+                    return;
                 }
             }
+        }
+
+        private String parseString() {
+            pos++; // '"'
+            StringBuilder sb = new StringBuilder();
+            while (pos < src.length()) {
+                char c = src.charAt(pos++);
+                if (c == '"') return sb.toString();
+                if (c == '\\' && pos < src.length()) {
+                    char esc = src.charAt(pos++);
+                    switch (esc) {
+                        case '"': case '\\': case '/': sb.append(esc); break;
+                        case 'b': sb.append('\b'); break;
+                        case 'f': sb.append('\f'); break;
+                        case 'n': sb.append('\n'); break;
+                        case 'r': sb.append('\r'); break;
+                        case 't': sb.append('\t'); break;
+                        case 'u':
+                            if (pos + 4 <= src.length()) {
+                                sb.append((char) Integer.parseInt(src.substring(pos, pos + 4), 16));
+                                pos += 4;
+                            }
+                            break;
+                        default: sb.append(esc); break;
+                    }
+                } else {
+                    sb.append(c);
+                }
+            }
+            return sb.toString();
+        }
+
+        private void skipValue() {
+            char ch = peek();
+            if (ch == '"') {
+                parseString();
+            } else if (ch == '{') {
+                pos++;
+                skipWs();
+                while (pos < src.length() && peek() != '}') {
+                    skipValue();
+                    skipWs();
+                    if (peek() == ':' || peek() == ',') pos++;
+                    skipWs();
+                }
+                if (peek() == '}') pos++;
+            } else if (ch == '[') {
+                pos++;
+                skipWs();
+                while (pos < src.length() && peek() != ']') {
+                    skipValue();
+                    skipWs();
+                    if (peek() == ',') pos++;
+                    skipWs();
+                }
+                if (peek() == ']') pos++;
+            } else {
+                while (pos < src.length()) {
+                    char c = src.charAt(pos);
+                    if (c == ',' || c == '}' || c == ']' || Character.isWhitespace(c)) break;
+                    pos++;
+                }
+            }
+        }
+
+        private void skipWs() {
+            while (pos < src.length() && Character.isWhitespace(src.charAt(pos))) {
+                pos++;
+            }
+        }
+
+        private char peek() {
+            return pos < src.length() ? src.charAt(pos) : '\0';
         }
     }
 

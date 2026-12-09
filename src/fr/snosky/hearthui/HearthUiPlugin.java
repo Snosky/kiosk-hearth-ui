@@ -39,6 +39,8 @@ public final class HearthUiPlugin implements KioskPlugin {
 
     private PluginHost host;
     private Map<String, Object> rawSettings = new HashMap<>();
+    private Map<String, Object> effectiveSettings = new HashMap<>();
+    private Map<?, ?> deviceInfo = Collections.emptyMap();
     private HearthI18n i18n;
     private boolean compactDevice;
     private Map<String, Object> lastPublishedClock;
@@ -49,6 +51,8 @@ public final class HearthUiPlugin implements KioskPlugin {
     public synchronized void start(PluginHost host, Map<String, Object> settings) {
         this.host = host;
         this.rawSettings = settings == null ? new HashMap<>() : new HashMap<>(settings);
+        this.deviceInfo = Collections.emptyMap();
+        this.effectiveSettings = DeviceSettingsResolver.resolveEffectiveSettings(this.rawSettings, this.deviceInfo);
         this.i18n = HearthI18n.load(host);
         this.compactDevice = false;
         this.lastPublishedClock = null;
@@ -69,10 +73,10 @@ public final class HearthUiPlugin implements KioskPlugin {
         publishI18nData();
         publishClockData(true);
 
-        String paletteOpt = stringSetting(this.rawSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
-        voiceSkin.start(host, this.rawSettings, this.compactDevice);
+        String paletteOpt = stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
+        voiceSkin.start(host, this.effectiveSettings, this.compactDevice);
         modalOverlay.attach(host, paletteOpt, this.compactDevice, this.i18n);
-        agenda.attach(host, this.rawSettings, this.i18n, System.currentTimeMillis());
+        agenda.attach(host, this.effectiveSettings, this.i18n, System.currentTimeMillis());
 
         startTickerThread();
     }
@@ -81,13 +85,14 @@ public final class HearthUiPlugin implements KioskPlugin {
     public synchronized void configure(Map<String, Object> settings) {
         if (host == null) return;
         this.rawSettings = settings == null ? new HashMap<>() : new HashMap<>(settings);
+        this.effectiveSettings = DeviceSettingsResolver.resolveEffectiveSettings(this.rawSettings, this.deviceInfo);
         this.i18n = HearthI18n.load(host);
-        String paletteOpt = stringSetting(this.rawSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
+        String paletteOpt = stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
 
         publishI18nData();
-        voiceSkin.configure(this.rawSettings);
+        voiceSkin.configure(this.effectiveSettings);
         modalOverlay.configure(paletteOpt, this.i18n);
-        agenda.configure(this.rawSettings, this.i18n, System.currentTimeMillis());
+        agenda.configure(this.effectiveSettings, this.i18n, System.currentTimeMillis());
     }
 
     @Override
@@ -140,6 +145,8 @@ public final class HearthUiPlugin implements KioskPlugin {
         agenda.detach();
         voiceSkin.stop();
         lastPublishedClock = null;
+        deviceInfo = Collections.emptyMap();
+        effectiveSettings = new HashMap<>();
         host = null;
     }
 
@@ -230,11 +237,23 @@ public final class HearthUiPlugin implements KioskPlugin {
     }
 
     private void updateDeviceMetrics(Map<?, ?> info) {
+        if (info != null) {
+            this.deviceInfo = new HashMap<>(info);
+        }
         boolean detected = detectSmallOrLowRam(info);
         if (detected != compactDevice) {
             compactDevice = detected;
             voiceSkin.setCompactDevice(detected);
             modalOverlay.setCompactDevice(detected);
+        }
+        Map<String, Object> nextEffective = DeviceSettingsResolver.resolveEffectiveSettings(this.rawSettings, this.deviceInfo);
+        if (!nextEffective.equals(this.effectiveSettings)) {
+            this.effectiveSettings = nextEffective;
+            voiceSkin.configure(this.effectiveSettings);
+            modalOverlay.configure(
+                stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY),
+                this.i18n
+            );
         }
     }
 

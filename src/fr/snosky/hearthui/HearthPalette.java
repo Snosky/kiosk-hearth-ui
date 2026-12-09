@@ -129,6 +129,20 @@ public final class HearthPalette {
             || "suivre le th\u00e8me ks".equals(lower);
     }
 
+    /**
+     * Normalizes a recognized palette key or localized label to its canonical {@code OPT_*} string,
+     * or returns {@code null} if {@code value} is not recognized.
+     */
+    public static String normalizeOption(String value) {
+        if (!isValidOption(value)) return null;
+        String key = normalizeKey(value);
+        if (KEY_FOLLOW_KS.equals(key)) return OPT_FOLLOW_KS;
+        if (KEY_NOCTURNAL_PLUM.equals(key)) return OPT_NOCTURNAL_PLUM;
+        if (KEY_BRONZE_ESPRESSO.equals(key)) return OPT_BRONZE_ESPRESSO;
+        if (KEY_WARM_STONE.equals(key)) return OPT_WARM_STONE;
+        return OPT_WALNUT_HONEY;
+    }
+
     /** Resolves a {@link HearthPalette} for the given option, dark mode flag, and optional host theme. */
     public static HearthPalette resolve(String paletteOption, boolean dark, KsTheme ksTheme) {
         String key = normalizeKey(paletteOption);

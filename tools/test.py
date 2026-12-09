@@ -58,6 +58,7 @@ def run_java_tests(requested_platform: str | None) -> None:
     ]
     test_classes = [
         "fr.snosky.hearthui.VoiceSkinControllerTest",
+        "fr.snosky.hearthui.DeviceSettingsResolverTest",
     ]
     with tempfile.TemporaryDirectory(prefix="hearth-ui-test-") as directory:
         subprocess.run(

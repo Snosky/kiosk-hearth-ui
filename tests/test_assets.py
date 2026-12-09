@@ -19,7 +19,7 @@ class AssetsTest(unittest.TestCase):
             (root / "assets" / "i18n").mkdir(parents=True)
             (root / "assets" / "i18n" / "en.json").write_text("{}", encoding="utf-8")
             files = asset_files(root)
-            self.assertEqual([name for name, _ in files], ["i18n/en.json"])
+            self.assertEqual([name for name, _ in files], ["assets/i18n/en.json"])
 
     def test_rejects_assets_exceeding_max_size(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

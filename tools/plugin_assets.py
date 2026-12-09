@@ -17,7 +17,7 @@ def asset_files(plugin_root: Path) -> list[tuple[str, Path]]:
     for file_path in sorted(assets_dir.rglob("*")):
         if not file_path.is_file():
             continue
-        rel = file_path.relative_to(assets_dir).as_posix()
+        rel = file_path.relative_to(plugin_root).as_posix()
         total_bytes += file_path.stat().st_size
         files.append((rel, file_path))
 

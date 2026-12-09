@@ -4,9 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.2.3 (2026-12-09)</small>
+## <small>0.2.4 (2026-12-09)</small>
 
-* fix(build): preserve assets/ prefix in plugin ZIP archive ([b06b5a1](https://github.com/Snosky/kiosk-hearth-ui/commit/b06b5a1))
+* feat(voice): support per-device overrides and {device} placeholder for fleet sync ([4c64ebd](https://github.com/Snosky/kiosk-hearth-ui/commit/4c64ebd))
+* fix(thermostat): make icon container track icon size and add height-responsive auto sizing ([b8cc309](https://github.com/Snosky/kiosk-hearth-ui/commit/b8cc309))
 
 ## 0.2.0 (2026-12-09)
 

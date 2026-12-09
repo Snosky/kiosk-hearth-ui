@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build & packaging outputs
+dist/
+build/
+*.class
+*.dex
+*.jar
+*.zip
+*.zip.sha256
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml

@@ -10,10 +10,12 @@
     "test": "python3 tools/test.py",
     "validate": "python3 tools/validate_plugin.py",
     "release": "commit-and-tag-version",
-    "release:beta": "commit-and-tag-version --prerelease beta",
-    "release:fix": "commit-and-tag-version --release-as patch",
+    "release:patch": "commit-and-tag-version --release-as patch",
     "release:minor": "commit-and-tag-version --release-as minor",
-    "release:major": "commit-and-tag-version --release-as major"
+    "release:major": "commit-and-tag-version --release-as major",
+    "release:alpha": "commit-and-tag-version --prerelease alpha",
+    "release:beta": "commit-and-tag-version --prerelease beta",
+    "release:rc": "commit-and-tag-version --prerelease rc"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.0",

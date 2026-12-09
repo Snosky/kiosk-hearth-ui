@@ -198,6 +198,11 @@ final class VoiceSkinController {
             view.post(view::dispose);
         }
         activeView = null;
+        if (host != null && drawnMode != null) {
+            try {
+                host.hideOverlay(OVERLAY_KEY);
+            } catch (UnsupportedOperationException | IllegalStateException ignored) {}
+        }
         host = null;
         generation++;
         selected = false;

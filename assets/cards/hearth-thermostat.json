@@ -26,9 +26,9 @@
         "children": [
           {
             "type": "box",
-            "width": "=(config.icon_size != null && config.icon_size > 0 ? config.icon_size : 24) * 1.65",
-            "height": "=(config.icon_size != null && config.icon_size > 0 ? config.icon_size : 24) * 1.65",
-            "radius": 12,
+            "width": "=config.icon_size != null && config.icon_size > 0 ? config.icon_size * 1.65 : size.disc",
+            "height": "=config.icon_size != null && config.icon_size > 0 ? config.icon_size * 1.65 : size.disc",
+            "radius": "=config.icon_size != null && config.icon_size > 0 ? config.icon_size * 0.45 : size.disc * 0.3",
             "fill": "=entity.attributes.hvac_action == 'heating' ? alpha(skin.primary, 0.24) : (entity.state == 'off' ? skin.box : alpha(skin.primary, 0.14))",
             "border": "=entity.attributes.hvac_action == 'heating' ? alpha(skin.primary, 0.55) : (entity.state == 'off' ? skin.border : alpha(skin.primary, 0.3))",
             "border_width": 1,
@@ -38,7 +38,7 @@
             "child": {
               "type": "icon",
               "icon": "=config.icon",
-              "size": "=config.icon_size != null && config.icon_size > 0 ? config.icon_size : 24",
+              "size": "=config.icon_size != null && config.icon_size > 0 ? config.icon_size : size.disc * 0.56",
               "color": "=entity.state == 'off' ? skin.muted : skin.primary"
             }
           },
@@ -52,7 +52,7 @@
               {
                 "type": "text",
                 "text": "=config.title",
-                "size": "=config.title_size != null && config.title_size > 0 ? config.title_size : 15",
+                "size": "=config.title_size != null && config.title_size > 0 ? config.title_size : size.name",
                 "weight": "semibold",
                 "color": "skin.muted",
                 "max_lines": 1,
@@ -61,7 +61,7 @@
               {
                 "type": "text",
                 "text": "=entity.attributes.current_temperature != null ? entity.attributes.current_temperature + '\u00b0' : '\u2014\u00b0'",
-                "size": "=config.temp_size != null && config.temp_size > 0 ? config.temp_size : 28",
+                "size": "=config.temp_size != null && config.temp_size > 0 ? config.temp_size : size.disc * 0.68",
                 "weight": "bold",
                 "color": "=entity.attributes.hvac_action == 'heating' ? skin.primary : (entity.state == 'off' ? skin.muted : skin.text)",
                 "max_lines": 1
@@ -86,9 +86,9 @@
               "children": [
                 {
                   "type": "box",
-                  "width": 38,
-                  "height": 38,
-                  "radius": 10,
+                  "width": "=size.disc * 0.92",
+                  "height": "=size.disc * 0.92",
+                  "radius": "=size.disc * 0.25",
                   "fill": "=entity.state == 'heat' ? skin.primary : 'transparent'",
                   "align": "center",
                   "animate": 180,
@@ -105,15 +105,15 @@
                   "child": {
                     "type": "icon",
                     "icon": "mdi:fire",
-                    "size": 20,
+                    "size": "=size.disc * 0.48",
                     "color": "=entity.state == 'heat' ? (skin.dark ? '#1a1208' : '#ffffff') : skin.muted"
                   }
                 },
                 {
                   "type": "box",
-                  "width": 38,
-                  "height": 38,
-                  "radius": 10,
+                  "width": "=size.disc * 0.92",
+                  "height": "=size.disc * 0.92",
+                  "radius": "=size.disc * 0.25",
                   "fill": "=entity.state == 'auto' || entity.state == 'heat_cool' ? skin.primary : 'transparent'",
                   "align": "center",
                   "animate": 180,
@@ -131,15 +131,15 @@
                   "child": {
                     "type": "icon",
                     "icon": "mdi:thermostat-auto",
-                    "size": 20,
+                    "size": "=size.disc * 0.48",
                     "color": "=entity.state == 'auto' || entity.state == 'heat_cool' ? (skin.dark ? '#1a1208' : '#ffffff') : skin.muted"
                   }
                 },
                 {
                   "type": "box",
-                  "width": 38,
-                  "height": 38,
-                  "radius": 10,
+                  "width": "=size.disc * 0.92",
+                  "height": "=size.disc * 0.92",
+                  "radius": "=size.disc * 0.25",
                   "fill": "=entity.state == 'off' ? alpha(skin.text, 0.14) : 'transparent'",
                   "border": "=entity.state == 'off' ? alpha(skin.text, 0.28) : 'transparent'",
                   "border_width": 1,
@@ -158,7 +158,7 @@
                   "child": {
                     "type": "icon",
                     "icon": "mdi:power",
-                    "size": 20,
+                    "size": "=size.disc * 0.48",
                     "color": "=entity.state == 'off' ? skin.text : skin.muted"
                   }
                 }
@@ -185,13 +185,13 @@
                 {
                   "type": "icon",
                   "icon": "=entity.state == 'off' ? 'mdi:power' : (entity.state == 'auto' || entity.state == 'heat_cool' ? 'mdi:thermostat-auto' : (entity.state == 'cool' ? 'mdi:snowflake' : 'mdi:fire'))",
-                  "size": 16,
+                  "size": "=size.state * 1.15",
                   "color": "=entity.state == 'off' ? skin.muted : skin.primary"
                 },
                 {
                   "type": "text",
                   "text": "=entity.state == 'off' ? (data.i18n.climate_mode_off ?? 'Off') : (entity.state == 'heat' ? (data.i18n.climate_mode_heat ?? 'Heat') : (entity.state == 'auto' || entity.state == 'heat_cool' ? (data.i18n.climate_mode_auto ?? 'Auto') : (entity.state == 'cool' ? (data.i18n.climate_mode_cool ?? 'Cool') : (entity.state ?? '\u2014'))))",
-                  "size": 13,
+                  "size": "=size.state",
                   "weight": "semibold",
                   "color": "=entity.state == 'off' ? skin.muted : skin.text",
                   "max_lines": 1
@@ -199,7 +199,7 @@
                 {
                   "type": "icon",
                   "icon": "mdi:chevron-down",
-                  "size": 16,
+                  "size": "=size.state * 1.15",
                   "color": "skin.muted"
                 }
               ]
@@ -254,13 +254,13 @@
                   {
                     "type": "icon",
                     "icon": "mdi:fire",
-                    "size": 17,
+                    "size": "=size.state * 1.2",
                     "color": "=entity.state == 'heat' ? (skin.dark ? '#1a1208' : '#ffffff') : skin.muted"
                   },
                   {
                     "type": "text",
                     "text": "=data.i18n.climate_mode_heat ?? 'Heat'",
-                    "size": 13,
+                    "size": "=size.state",
                     "weight": "bold",
                     "color": "=entity.state == 'heat' ? (skin.dark ? '#1a1208' : '#ffffff') : skin.text",
                     "max_lines": 1
@@ -300,13 +300,13 @@
                   {
                     "type": "icon",
                     "icon": "mdi:power",
-                    "size": 17,
+                    "size": "=size.state * 1.2",
                     "color": "=entity.state == 'off' ? skin.text : skin.muted"
                   },
                   {
                     "type": "text",
                     "text": "=data.i18n.climate_mode_off ?? 'Off'",
-                    "size": 13,
+                    "size": "=size.state",
                     "weight": "bold",
                     "color": "=entity.state == 'off' ? skin.text : skin.muted",
                     "max_lines": 1

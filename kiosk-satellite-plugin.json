@@ -120,27 +120,27 @@
           {
             "key": "icon_size",
             "type": "number",
-            "name": "Icon size (dp)",
-            "default": 24,
-            "min": 12,
+            "name": "Icon size (dp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
             "max": 64,
             "step": 2
           },
           {
             "key": "title_size",
             "type": "number",
-            "name": "Title size (sp)",
-            "default": 15,
-            "min": 10,
+            "name": "Title size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
             "max": 48,
             "step": 1
           },
           {
             "key": "temp_size",
             "type": "number",
-            "name": "Temperature size (sp)",
-            "default": 28,
-            "min": 14,
+            "name": "Temperature size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
             "max": 72,
             "step": 2
           }
@@ -380,12 +380,28 @@
       "description": "Warm palette applied to the organic Voice Skin pill and transcription card."
     },
     {
+      "key": "voicePaletteOverrides",
+      "type": "string",
+      "title": "Voice Skin palette per device",
+      "default": "",
+      "group": "Voice Assistant (Voice Skin)",
+      "description": "Optional fleet-sync overrides as device=palette pairs separated by commas or new lines (e.g. Salon=Nocturnal Plum, Bedroom=follow-ks)."
+    },
+    {
       "key": "voiceMatchEntity",
       "type": "entity",
       "title": "Voice Match speaker sensor",
       "default": "",
       "group": "Voice Assistant (Voice Skin)",
-      "description": "Optional sensor.* entity exposing the recognized speaker name."
+      "description": "Optional sensor.* entity exposing the recognized speaker name. Supports {device} placeholder (e.g. sensor.{device}_speaker) for fleet sync."
+    },
+    {
+      "key": "voiceMatchOverrides",
+      "type": "string",
+      "title": "Voice Match speaker sensor per device",
+      "default": "",
+      "group": "Voice Assistant (Voice Skin)",
+      "description": "Optional fleet-sync overrides as device=entity_id pairs separated by commas or new lines (e.g. Salon=sensor.salon_speaker, Kitchen=none)."
     },
     {
       "key": "voiceShowTools",

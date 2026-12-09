@@ -205,10 +205,10 @@ final class ModalOverlayController {
         try {
             host.subscribe("ha.entity." + entityId);
         } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException ignored) {}
-        HaServiceClient.getEntityState(host, entityId, (ok, snap, error) -> {
+        HaServiceClient.readEntity(host, entityId, (ok, snap, error) -> {
             synchronized (ModalOverlayController.this) {
-                if (host == null || !ok || snap == null || !subscribedEntities.contains(entityId)) return;
-                applyEntitySnapshot(entityId, snap);
+                if (host == null || !ok || !(snap instanceof Map) || !subscribedEntities.contains(entityId)) return;
+                applyEntitySnapshot(entityId, (Map<?, ?>) snap);
             }
         });
     }

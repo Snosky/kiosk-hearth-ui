@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "hearth-ui",
   "name": "Hearth UI",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
   "entryClass": "fr.snosky.hearthui.HearthUiPlugin",
@@ -27,25 +27,33 @@
         "key": "walnut-honey",
         "name": "Hearth UI - Walnut & Honey",
         "skin": "skins/walnut-honey.json",
-        "fonts": ["fonts/PlusJakartaSans.ttf"]
+        "fonts": [
+          "fonts/PlusJakartaSans.ttf"
+        ]
       },
       {
         "key": "nocturnal-plum",
         "name": "Hearth UI - Nocturnal Plum",
         "skin": "skins/nocturnal-plum.json",
-        "fonts": ["fonts/PlusJakartaSans.ttf"]
+        "fonts": [
+          "fonts/PlusJakartaSans.ttf"
+        ]
       },
       {
         "key": "bronze-espresso",
         "name": "Hearth UI - Bronze & Espresso",
         "skin": "skins/bronze-espresso.json",
-        "fonts": ["fonts/PlusJakartaSans.ttf"]
+        "fonts": [
+          "fonts/PlusJakartaSans.ttf"
+        ]
       },
       {
         "key": "warm-stone",
         "name": "Hearth UI - Warm Stone",
         "skin": "skins/warm-stone.json",
-        "fonts": ["fonts/PlusJakartaSans.ttf"]
+        "fonts": [
+          "fonts/PlusJakartaSans.ttf"
+        ]
       }
     ],
     "cards": [
@@ -65,7 +73,9 @@
             "key": "entity",
             "type": "entity",
             "name": "Climate entity",
-            "domains": ["climate"]
+            "domains": [
+              "climate"
+            ]
           },
           {
             "key": "icon",
@@ -85,11 +95,26 @@
             "name": "HVAC mode controls",
             "default": "icons",
             "options": [
-              { "value": "icons", "label": "Icons (Heat / Off)" },
-              { "value": "icons_auto", "label": "Icons (Heat / Auto / Off)" },
-              { "value": "buttons", "label": "Buttons (Heat / Off)" },
-              { "value": "dropdown", "label": "Compact badge" },
-              { "value": "none", "label": "Hidden" }
+              {
+                "value": "icons",
+                "label": "Icons (Heat / Off)"
+              },
+              {
+                "value": "icons_auto",
+                "label": "Icons (Heat / Auto / Off)"
+              },
+              {
+                "value": "buttons",
+                "label": "Buttons (Heat / Off)"
+              },
+              {
+                "value": "dropdown",
+                "label": "Compact badge"
+              },
+              {
+                "value": "none",
+                "label": "Hidden"
+              }
             ]
           },
           {
@@ -137,7 +162,9 @@
             "key": "entity",
             "type": "entity",
             "name": "Weather entity",
-            "domains": ["weather"]
+            "domains": [
+              "weather"
+            ]
           },
           {
             "key": "time_format",
@@ -145,9 +172,18 @@
             "name": "Time format",
             "default": "auto",
             "options": [
-              { "value": "auto", "label": "Auto (device locale)" },
-              { "value": "24h", "label": "24-hour" },
-              { "value": "12h", "label": "12-hour (AM/PM)" }
+              {
+                "value": "auto",
+                "label": "Auto (device locale)"
+              },
+              {
+                "value": "24h",
+                "label": "24-hour"
+              },
+              {
+                "value": "12h",
+                "label": "12-hour (AM/PM)"
+              }
             ]
           },
           {
@@ -189,7 +225,10 @@
             "key": "entity",
             "type": "entity",
             "name": "Select entity",
-            "domains": ["input_select", "select"]
+            "domains": [
+              "input_select",
+              "select"
+            ]
           },
           {
             "key": "title",
@@ -227,19 +266,26 @@
             "key": "entity",
             "type": "entity",
             "name": "Alarm control panel",
-            "domains": ["alarm_control_panel"]
+            "domains": [
+              "alarm_control_panel"
+            ]
           },
           {
             "key": "openings_entity",
             "type": "entity",
             "name": "Openings sensor (optional)",
-            "domains": ["binary_sensor"]
+            "domains": [
+              "binary_sensor"
+            ]
           },
           {
             "key": "pause_entity",
             "type": "entity",
             "name": "Pause mode entity (optional)",
-            "domains": ["input_boolean", "switch"]
+            "domains": [
+              "input_boolean",
+              "switch"
+            ]
           },
           {
             "key": "title",
@@ -294,8 +340,14 @@
             "name": "Time range",
             "default": "today_tomorrow",
             "options": [
-              { "value": "today_tomorrow", "label": "Today & Tomorrow" },
-              { "value": "today", "label": "Today only" }
+              {
+                "value": "today_tomorrow",
+                "label": "Today & Tomorrow"
+              },
+              {
+                "value": "today",
+                "label": "Today only"
+              }
             ]
           },
           {

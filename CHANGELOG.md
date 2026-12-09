@@ -4,6 +4,14 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## 0.2.0 (2026-12-09)
+
+* feat(cards): add auto-discovering AgendaController ([de7848c](https://github.com/Snosky/kiosk-hearth-ui/commit/de7848c))
+* feat(cards): add five generic Hearth UI dashboard cards and wire plugin runtime ([36a2e10](https://github.com/Snosky/kiosk-hearth-ui/commit/36a2e10))
+* feat(ha): add MiniJson and HaServiceClient helpers ([dfc3163](https://github.com/Snosky/kiosk-hearth-ui/commit/dfc3163))
+* feat(i18n): add card and modal localization keys and data.i18n helper ([6b24cbd](https://github.com/Snosky/kiosk-hearth-ui/commit/6b24cbd))
+* feat(overlay): add native Dropdown, Climate, and AlarmKeypad modal views ([ff68224](https://github.com/Snosky/kiosk-hearth-ui/commit/ff68224))
+
 ## 0.1.0 (2026-12-09)
 
 * feat(skins): import and rename the four Hearth UI dashboard skins ([6fb4822](https://github.com/Snosky/kiosk-hearth-ui/commit/6fb4822))

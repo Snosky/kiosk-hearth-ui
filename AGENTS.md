@@ -67,6 +67,7 @@ Hearth UI carries forward the **Warm Bento / Warm Glass & Warm Matte** visual id
 ## 4. Engineering & Quality Rules
 
 - **No Secrets**: Never commit API keys, Home Assistant tokens, private IPs, or personal identifiers.
+- **Consistent Naming Prefix**: Every card (`dashboard.cards[].name`) and skin/theme (`dashboard.skins[].name`) must be prefixed with `"Hearth UI - "` (e.g., `"Hearth UI - Thermostat"`, `"Hearth UI - Walnut & Honey"`) so users can easily locate them in Kiosk Satellite's card and theme pickers.
 - **Native Compatibility & Independent Card Configuration**:
   - Every card must respect Kiosk Satellite's native settings and configuration types (Appearance, Tap/Hold Actions, Visibility, Grid Sizing, and standard setting field types such as `entity`, `text`, `switch`, `select`, `number`, `icon`) whenever applicable.
   - Each card instance must be **independently configurable** in its own card settings (`cards[].settings`), **not** via global plugin settings. For example, if a Music Assistant media player card includes a button to display a QR code or URL, that URL/QR configuration must be a setting on the card itself so multiple card instances can each use their own URL/entities. Reserve global plugin settings strictly for plugin-wide features (e.g., global overlays, voice skin, fleet/device profiles, or shared event themes).

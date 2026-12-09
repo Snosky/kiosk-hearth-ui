@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "hearth-ui",
+  "name": "Hearth UI",
+  "version": "0.1.0",
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.12.10",
+  "description": "Warm, tactile, multilingual Design System plugin for Kiosk Satellite native dashboards.",
+  "author": "snosky",
+  "license": "Apache-2.0",
+  "capabilities": [
+    "dashboard.skin",
+    "dashboard.card",
+    "overlay",
+    "entities",
+    "host.read",
+    "ha",
+    "voice.skin",
+    "voice.text"
+  ],
+  "dashboard": {
+    "skins": [],
+    "cards": []
+  },
+  "settings": []
+}

@@ -1,0 +1,14 @@
+{
+  "plugin": {
+    "name": "Hearth UI",
+    "description": "Warm, tactile, multilingual Design System plugin for Kiosk Satellite native dashboards."
+  },
+  "common": {
+    "loading": "Loading…",
+    "unavailable": "Unavailable",
+    "all_clear": "All clear",
+    "close": "Close",
+    "confirm": "Confirm",
+    "cancel": "Cancel"
+  }
+}

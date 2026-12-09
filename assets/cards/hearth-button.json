@@ -1,0 +1,39 @@
+{
+  "type": "column",
+  "fill": true,
+  "justify": "center",
+  "align": "center",
+  "gap": 8,
+  "children": [
+    {
+      "type": "box",
+      "width": "=size.disc * 1.1",
+      "height": "=size.disc * 1.1",
+      "radius": 14,
+      "align": "center",
+      "fill": "=card.active ? alpha(card.color, 0.2) : skin.box",
+      "border": "=card.active ? alpha(card.color, 0.4) : skin.border",
+      "border_width": 1,
+      "animate": 200,
+      "child": {
+        "type": "icon",
+        "icon": "=card.icon",
+        "size": "=size.disc * 0.58",
+        "color": "=card.active ? card.color : skin.muted",
+        "spin": {
+          "speed": 220,
+          "while": "=card.active && entity.domain == 'fan'"
+        }
+      }
+    },
+    {
+      "type": "text",
+      "text": "=card.name",
+      "size": "=size.name",
+      "weight": "semibold",
+      "color": "skin.text",
+      "align": "center",
+      "max_lines": 2
+    }
+  ]
+}

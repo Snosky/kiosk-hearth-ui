@@ -10,5 +10,19 @@
     "close": "Close",
     "confirm": "Confirm",
     "cancel": "Cancel"
+  },
+  "skins": {
+    "walnut-honey": {
+      "name": "Walnut & Honey"
+    },
+    "nocturnal-plum": {
+      "name": "Nocturnal Plum"
+    },
+    "bronze-espresso": {
+      "name": "Bronze & Espresso"
+    },
+    "warm-stone": {
+      "name": "Warm Stone"
+    }
   }
 }

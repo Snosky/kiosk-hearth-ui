@@ -58,6 +58,14 @@ def validate_plugin(plugin_root: Path) -> None:
         for ref in [skin.get("skin"), *skin.get("fonts", [])]:
             if ref and not (assets_dir / ref).is_file():
                 raise ValueError(f"Missing skin asset: assets/{ref}")
+        skin_ref = skin.get("skin")
+        if skin_ref:
+            skin_data = json.loads((assets_dir / skin_ref).read_text(encoding="utf-8"))
+            for card_role, card_tpl in skin_data.get("cards", {}).items():
+                if not isinstance(card_tpl, str) or not (assets_dir / card_tpl).is_file():
+                    raise ValueError(
+                        f"Missing skin card template '{card_role}' in {skin_ref}: assets/{card_tpl}"
+                    )
 
     for card in dashboard.get("cards", []):
         tpl = card.get("template")

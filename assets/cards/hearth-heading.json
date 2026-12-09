@@ -1,0 +1,24 @@
+{
+  "type": "row",
+  "shell": false,
+  "fill": true,
+  "align": "center",
+  "gap": 8,
+  "children": [
+    {
+      "type": "icon",
+      "icon": "=config.icon ?? 'mdi:circle-small'",
+      "size": 16,
+      "color": "skin.primary",
+      "visible": "=config.icon != null && config.icon != ''"
+    },
+    {
+      "type": "text",
+      "text": "=config.heading ?? ''",
+      "size": "=config.heading_style == 'subtitle' ? 14 : 18",
+      "weight": "semibold",
+      "color": "=config.heading_style == 'subtitle' ? skin.muted : skin.text",
+      "max_lines": 1
+    }
+  ]
+}

@@ -10,5 +10,19 @@
     "close": "Fermer",
     "confirm": "Confirmer",
     "cancel": "Annuler"
+  },
+  "skins": {
+    "walnut-honey": {
+      "name": "Noyer & Miel"
+    },
+    "nocturnal-plum": {
+      "name": "Prune Nocturne"
+    },
+    "bronze-espresso": {
+      "name": "Bronze & Expresso"
+    },
+    "warm-stone": {
+      "name": "Pierre Chaude"
+    }
   }
 }

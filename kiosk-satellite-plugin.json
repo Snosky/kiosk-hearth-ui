@@ -118,6 +118,38 @@
             ]
           },
           {
+            "key": "size_variant",
+            "type": "select",
+            "name": "Size variant",
+            "default": "sm",
+            "options": [
+              {
+                "value": "xs",
+                "label": "XS (1 row)"
+              },
+              {
+                "value": "sm",
+                "label": "SM (2 rows · default)"
+              },
+              {
+                "value": "md",
+                "label": "MD (3 rows)"
+              },
+              {
+                "value": "lg",
+                "label": "LG (4 rows)"
+              },
+              {
+                "value": "xl",
+                "label": "XL (5 rows)"
+              },
+              {
+                "value": "2xl",
+                "label": "2XL (6 rows)"
+              }
+            ]
+          },
+          {
             "key": "icon_size",
             "type": "number",
             "name": "Icon size (dp, 0 = Auto)",

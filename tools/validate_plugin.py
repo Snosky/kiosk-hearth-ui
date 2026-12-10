@@ -12,6 +12,22 @@ from plugin_assets import asset_files
 from plugin_manifest import build_manifest
 
 
+MAX_CARD_TEMPLATE_BYTES = 64 * 1024
+
+
+def _validate_card_template(assets_dir: Path, tpl_ref: str, label: str) -> None:
+    tpl_path = assets_dir / tpl_ref
+    if not tpl_path.is_file():
+        raise ValueError(f"Missing {label}: assets/{tpl_ref}")
+    raw = tpl_path.read_bytes()
+    json.loads(raw.decode("utf-8"))
+    if len(raw) > MAX_CARD_TEMPLATE_BYTES:
+        raise ValueError(
+            f"Card template assets/{tpl_ref} is {len(raw)} bytes, exceeding Kiosk Satellite's "
+            f"{MAX_CARD_TEMPLATE_BYTES}-byte (64 KB) limit"
+        )
+
+
 def _flatten_keys(data: dict[str, Any], prefix: str = "") -> set[str]:
     keys: set[str] = set()
     for key, value in data.items():
@@ -67,15 +83,16 @@ def validate_plugin(plugin_root: Path) -> None:
         if skin_ref:
             skin_data = json.loads((assets_dir / skin_ref).read_text(encoding="utf-8"))
             for card_role, card_tpl in skin_data.get("cards", {}).items():
-                if not isinstance(card_tpl, str) or not (assets_dir / card_tpl).is_file():
+                if not isinstance(card_tpl, str):
                     raise ValueError(
                         f"Missing skin card template '{card_role}' in {skin_ref}: assets/{card_tpl}"
                     )
+                _validate_card_template(assets_dir, card_tpl, f"skin card template '{card_role}' in {skin_ref}")
 
     for card in dashboard.get("cards", []):
         tpl = card.get("template")
-        if tpl and not (assets_dir / tpl).is_file():
-            raise ValueError(f"Missing card template: assets/{tpl}")
+        if tpl:
+            _validate_card_template(assets_dir, tpl, "card template")
 
     validate_i18n(assets_dir)
 

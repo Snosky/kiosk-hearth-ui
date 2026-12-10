@@ -117,11 +117,18 @@ def build_plugin(plugin: Path, version_override: str | None, requested_platform:
 
     package = out / f"{manifest['id']}-{manifest['version']}.zip"
     license_bytes = (plugin / "LICENSE").read_bytes()
+    packaged_assets: list[tuple[str, bytes]] = []
+    for name, file in assets:
+        raw = file.read_bytes()
+        if name.startswith("assets/cards/") and name.endswith(".json"):
+            raw = json.dumps(json.loads(raw.decode("utf-8")), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        packaged_assets.append((name, raw))
+
     expanded = (
         len(manifest_bytes)
         + len(jar_bytes)
         + len(license_bytes)
-        + sum(file.stat().st_size for _, file in assets)
+        + sum(len(raw) for _, raw in packaged_assets)
     )
     if expanded > MAX_PACKAGE_BYTES:
         raise SystemExit("Expanded plugin exceeds 4 MB")
@@ -131,8 +138,8 @@ def build_plugin(plugin: Path, version_override: str | None, requested_platform:
         if code:
             _add_zip_entry(archive, "plugin.jar", jar_bytes)
         _add_zip_entry(archive, "LICENSE", license_bytes)
-        for name, file in assets:
-            _add_zip_entry(archive, name, file.read_bytes())
+        for name, raw in packaged_assets:
+            _add_zip_entry(archive, name, raw)
 
     if package.stat().st_size > MAX_PACKAGE_BYTES:
         package.unlink()

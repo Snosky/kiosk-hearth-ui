@@ -4,9 +4,9 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.6.4 (2026-12-23)</small>
+## 0.7.0 (2026-12-23)
 
-* feat(cards): split button-bar into up to 4 groups with real flex spacers ([6a5bad9](https://github.com/Snosky/kiosk-hearth-ui/commit/6a5bad9))
+* refactor!: simplify plugin settings and use native voice.match ([7e2a382](https://github.com/Snosky/kiosk-hearth-ui/commit/7e2a382))
 
 ## 0.6.0 (2026-12-23)
 

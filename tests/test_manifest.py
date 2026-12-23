@@ -49,6 +49,18 @@ class ManifestTest(unittest.TestCase):
     def test_valid_manifest_passes(self) -> None:
         validate_manifest_data(self._valid_manifest())
 
+    def test_rejects_invalid_card_group(self) -> None:
+        data = self._valid_manifest()
+        data["dashboard"]["cards"][0]["group"] = "media"
+        with self.assertRaises(ValueError):
+            validate_manifest_data(data)
+
+    def test_accepts_valid_card_groups(self) -> None:
+        for group in ("controls", "information", "layout"):
+            data = self._valid_manifest()
+            data["dashboard"]["cards"][0]["group"] = group
+            validate_manifest_data(data)
+
     def test_rejects_invalid_card_setting_type(self) -> None:
         data = self._valid_manifest()
         data["dashboard"]["cards"][0]["settings"].append(

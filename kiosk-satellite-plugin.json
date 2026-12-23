@@ -45,6 +45,10 @@
     {
       "id": "alarmKeypadAction",
       "title": "Handle inline alarm keypad action"
+    },
+    {
+      "id": "buttonBarTap",
+      "title": "Trigger button bar item"
     }
   ],
   "dashboard": {
@@ -2349,6 +2353,260 @@
             "min": 0,
             "max": 32,
             "step": 2
+          }
+        ]
+      },
+      {
+        "key": "button-bar",
+        "name": "Hearth UI - Button Bar",
+        "description": "Content-sized button bar with background, left/right alignment, state colors, and badges.",
+        "icon": "mdi:gesture-tap-button",
+        "group": "controls",
+        "template": "cards/hearth-button-bar.json",
+        "size": {
+          "columns": 12,
+          "rows": "auto"
+        },
+        "settings": [
+          {
+            "key": "surface_style",
+            "type": "select",
+            "name": "Background style",
+            "default": "pill",
+            "options": [
+              {
+                "value": "pill",
+                "label": "Pill"
+              },
+              {
+                "value": "card",
+                "label": "Card"
+              },
+              {
+                "value": "transparent",
+                "label": "None"
+              }
+            ]
+          },
+          {
+            "key": "layout",
+            "type": "select",
+            "name": "Overflow layout",
+            "default": "row",
+            "options": [
+              {
+                "value": "row",
+                "label": "Single row (left & right)"
+              },
+              {
+                "value": "wrap",
+                "label": "Wrap to multiple lines"
+              }
+            ]
+          },
+          {
+            "key": "button_height",
+            "type": "number",
+            "name": "Button height (dp)",
+            "default": 44,
+            "min": 36,
+            "max": 64,
+            "step": 2
+          },
+          {
+            "key": "button_radius",
+            "type": "number",
+            "name": "Button radius (dp)",
+            "default": 14,
+            "min": 8,
+            "max": 999,
+            "step": 2
+          },
+          {
+            "key": "gap",
+            "type": "number",
+            "name": "Gap (dp)",
+            "default": 8,
+            "min": 4,
+            "max": 20,
+            "step": 2
+          },
+          {
+            "key": "padding",
+            "type": "number",
+            "name": "Padding (dp)",
+            "default": 8,
+            "min": 0,
+            "max": 20,
+            "step": 2
+          },
+          {
+            "key": "buttons",
+            "type": "list",
+            "name": "Buttons",
+            "addTitle": "Add button",
+            "maxItems": 16,
+            "row": {
+              "title": "label",
+              "subtitle": [
+                "entity",
+                "navigation_path"
+              ]
+            },
+            "fields": [
+              {
+                "key": "label",
+                "type": "string",
+                "title": "Label"
+              },
+              {
+                "key": "icon",
+                "type": "icon",
+                "title": "Icon"
+              },
+              {
+                "key": "entity",
+                "type": "entity",
+                "title": "Entity"
+              },
+              {
+                "key": "active_state",
+                "type": "string",
+                "title": "Active state (optional)"
+              },
+              {
+                "key": "color",
+                "type": "select",
+                "title": "Idle color",
+                "options": [
+                  {
+                    "value": "default",
+                    "label": "Default"
+                  },
+                  {
+                    "value": "primary",
+                    "label": "Primary"
+                  },
+                  {
+                    "value": "primary_solid",
+                    "label": "Primary (solid)"
+                  },
+                  {
+                    "value": "success",
+                    "label": "Success"
+                  },
+                  {
+                    "value": "success_solid",
+                    "label": "Success (solid)"
+                  },
+                  {
+                    "value": "warning",
+                    "label": "Warning"
+                  },
+                  {
+                    "value": "danger",
+                    "label": "Danger"
+                  },
+                  {
+                    "value": "danger_solid",
+                    "label": "Danger (solid)"
+                  },
+                  {
+                    "value": "info",
+                    "label": "Info"
+                  },
+                  {
+                    "value": "plum",
+                    "label": "Plum"
+                  },
+                  {
+                    "value": "muted",
+                    "label": "Muted"
+                  }
+                ]
+              },
+              {
+                "key": "active_color",
+                "type": "select",
+                "title": "Active color",
+                "options": [
+                  {
+                    "value": "default",
+                    "label": "Default"
+                  },
+                  {
+                    "value": "primary",
+                    "label": "Primary"
+                  },
+                  {
+                    "value": "primary_solid",
+                    "label": "Primary (solid)"
+                  },
+                  {
+                    "value": "success",
+                    "label": "Success"
+                  },
+                  {
+                    "value": "success_solid",
+                    "label": "Success (solid)"
+                  },
+                  {
+                    "value": "warning",
+                    "label": "Warning"
+                  },
+                  {
+                    "value": "danger",
+                    "label": "Danger"
+                  },
+                  {
+                    "value": "danger_solid",
+                    "label": "Danger (solid)"
+                  },
+                  {
+                    "value": "info",
+                    "label": "Info"
+                  },
+                  {
+                    "value": "plum",
+                    "label": "Plum"
+                  },
+                  {
+                    "value": "muted",
+                    "label": "Muted"
+                  }
+                ]
+              },
+              {
+                "key": "badge_entity",
+                "type": "entity",
+                "title": "Badge sensor (optional)"
+              },
+              {
+                "key": "align",
+                "type": "select",
+                "title": "Alignment",
+                "options": [
+                  {
+                    "value": "left",
+                    "label": "Left"
+                  },
+                  {
+                    "value": "right",
+                    "label": "Right"
+                  }
+                ]
+              },
+              {
+                "key": "navigation_path",
+                "type": "string",
+                "title": "Navigation / popup path"
+              },
+              {
+                "key": "service",
+                "type": "string",
+                "title": "Service (domain.service)"
+              }
+            ]
           }
         ]
       }

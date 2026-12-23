@@ -125,6 +125,20 @@ class AssetsTest(unittest.TestCase):
         self.assertIn("data.agenda.todayEvents", raw)
         self.assertIn("ev.entity", raw)
 
+    def test_button_bar_card_structure(self) -> None:
+        manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
+        cards_by_key = {card["key"]: card for card in manifest["dashboard"]["cards"]}
+        self.assertIn("button-bar", cards_by_key)
+        setting_keys = {s["key"] for s in cards_by_key["button-bar"].get("settings", [])}
+        for key in ("surface_style", "layout", "buttons", "button_height", "button_radius", "gap", "padding"):
+            self.assertIn(key, setting_keys)
+
+        raw = (ROOT / "assets" / "cards" / "hearth-button-bar.json").read_text(encoding="utf-8")
+        tpl = json.loads(raw)
+        self.assertEqual(tpl.get("fill"), "transparent")
+        for token in ("left_btns", "right_btns", "buttonBarTap", '"type": "repeat"', "direction"):
+            self.assertIn(token, raw)
+
     def test_customizable_cards_support_semantic_variants_and_typography(self) -> None:
         expected_cards = {
             "tile": ("hearth-tile-card.json", ["config.show_progress", "config.layout"]),

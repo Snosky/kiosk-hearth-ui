@@ -1,0 +1,341 @@
+{
+  "type": "box",
+  "padding": 0,
+  "fill": "transparent",
+  "let": {
+    "pad": "=config.padding != null && config.padding >= 0 ? config.padding : 8",
+    "btn_gap": "=config.gap != null && config.gap >= 0 ? config.gap : 8",
+    "btn_h": "=config.button_height != null && config.button_height > 0 ? config.button_height : 44",
+    "btn_r": "=config.button_radius != null && config.button_radius >= 0 ? config.button_radius : 14",
+    "surf": "=config.surface_style ?? 'pill'",
+    "bar_r": "=surf == 'pill' ? 999 : (surf == 'card' ? size.radius : 0)",
+    "bar_fill": "=surf == 'transparent' ? 'transparent' : skin.card",
+    "bar_border": "=surf == 'transparent' ? 'transparent' : skin.border",
+    "is_wrap": "=config.layout == 'wrap'",
+    "all_btns": "=filter(config.buttons ?? [], b => (b.label != null && b.label != '') || (b.icon != null && b.icon != ''))",
+    "left_btns": "=filter(all_btns, b => b.align != 'right')",
+    "right_btns": "=filter(all_btns, b => b.align == 'right')",
+    "has_left": "=len(left_btns) > 0",
+    "has_right": "=len(right_btns) > 0"
+  },
+  "child": {
+    "type": "box",
+    "fill": "=bar_fill",
+    "border": "=bar_border",
+    "border_width": "=surf == 'transparent' ? 0 : 1",
+    "radius": "=bar_r",
+    "padding": "=pad",
+    "child": {
+      "type": "stack",
+      "children": [
+        {
+          "type": "row",
+          "fill": true,
+          "align": "center",
+          "gap": "=btn_gap",
+          "visible": "=!is_wrap",
+          "children": [
+            {
+              "type": "repeat",
+              "direction": "row",
+              "items": "=left_btns",
+              "gap": "=btn_gap",
+              "visible": "=has_left",
+              "template": {
+                "type": "box",
+                "padding": 0,
+                "fill": "transparent",
+                "let": {
+                  "ent": "=item.entity != null && item.entity != '' ? item.entity : ''",
+                  "st": "=ent != '' ? state(ent) : null",
+                  "act_val": "=item.active_state != null && item.active_state != '' ? item.active_state : ''",
+                  "is_act": "=ent != '' && st != null && (act_val != '' ? (act_val == '>0' ? (num(st) != null && num(st) > 0) : str(st) == act_val) : (st == 'on' || st == 'playing' || st == 'home' || st == 'open'))",
+                  "v": "=lower(is_act ? (item.active_color != null && item.active_color != '' ? item.active_color : 'primary_solid') : (item.color != null && item.color != '' ? item.color : 'default'))",
+                  "is_solid": "=contains(v, 'solid')",
+                  "base_v": "=contains(v, 'success') ? 'success' : (contains(v, 'warning') ? 'warning' : (contains(v, 'danger') ? 'danger' : (contains(v, 'info') ? 'info' : (contains(v, 'plum') ? 'plum' : (contains(v, 'primary') ? 'primary' : (contains(v, 'muted') ? 'muted' : 'default'))))))",
+                  "is_tinted": "=base_v != 'default' && base_v != 'muted'",
+                  "tone": "=base_v == 'success' ? color(skin.dark ? '#45c289' : '#1f8a5b') : (base_v == 'warning' ? color(skin.dark ? '#f0b143' : '#b87614') : (base_v == 'danger' ? color(skin.dark ? '#f26d78' : '#cf3642') : (base_v == 'info' ? color(skin.dark ? '#6ca8e8' : '#2c6bb0') : (base_v == 'plum' ? color(skin.dark ? '#cb90b9' : '#7f4e71') : (base_v == 'primary' ? skin.primary : skin.muted)))))",
+                  "on_solid": "=base_v == 'danger' ? color(skin.dark ? '#1f080b' : '#ffffff') : color(skin.dark ? '#1a1208' : '#ffffff')",
+                  "b_fill": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.19 : 0.14) : skin.box)",
+                  "b_border": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.50 : 0.42) : skin.border)",
+                  "b_fg": "=is_solid ? on_solid : (is_tinted ? tone : (base_v == 'muted' ? skin.muted : skin.text))",
+                  "badge_ent": "=item.badge_entity != null && item.badge_entity != '' ? item.badge_entity : ''",
+                  "badge_val": "=badge_ent != '' ? state(badge_ent) : null",
+                  "show_badge": "=badge_val != null && badge_val != '' && badge_val != '0' && badge_val != 'off' && badge_val != 'unavailable' && badge_val != 'unknown'"
+                },
+                "child": {
+                  "type": "box",
+                  "height": "=btn_h",
+                  "padding": [
+                    0,
+                    14
+                  ],
+                  "radius": "=btn_r",
+                  "fill": "=b_fill",
+                  "border": "=b_border",
+                  "border_width": 1,
+                  "align": "center",
+                  "animate": 180,
+                  "tap": {
+                    "action": "navigate",
+                    "navigation_path": "=item.navigation_path != null && item.navigation_path != '' ? item.navigation_path : ('ks://plugin/hearth-ui/buttonBarTap/' + (ent != '' ? ent : '_') + '/' + (item.service != null && item.service != '' ? item.service : '_'))"
+                  },
+                  "child": {
+                    "type": "row",
+                    "align": "center",
+                    "gap": 7,
+                    "children": [
+                      {
+                        "type": "box",
+                        "width": 8,
+                        "height": 8,
+                        "radius": 999,
+                        "fill": "=color(skin.dark ? '#f26d78' : '#cf3642')",
+                        "visible": "=show_badge"
+                      },
+                      {
+                        "type": "icon",
+                        "icon": "=item.icon",
+                        "size": 18,
+                        "color": "=b_fg",
+                        "visible": "=item.icon != null && item.icon != ''"
+                      },
+                      {
+                        "type": "text",
+                        "text": "=item.label ?? ''",
+                        "size": 13,
+                        "weight": "semibold",
+                        "color": "=b_fg",
+                        "max_lines": 1,
+                        "visible": "=item.label != null && item.label != ''"
+                      },
+                      {
+                        "type": "box",
+                        "padding": [
+                          2,
+                          6
+                        ],
+                        "radius": 999,
+                        "fill": "=alpha(color(skin.dark ? '#f26d78' : '#cf3642'), 0.18)",
+                        "visible": "=show_badge",
+                        "child": {
+                          "type": "text",
+                          "text": "=str(badge_val)",
+                          "size": 11,
+                          "weight": "bold",
+                          "color": "=color(skin.dark ? '#f26d78' : '#cf3642')",
+                          "max_lines": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "type": "box",
+              "flex": 1,
+              "height": 1,
+              "fill": "transparent",
+              "visible": "=has_right"
+            },
+            {
+              "type": "repeat",
+              "direction": "row",
+              "items": "=right_btns",
+              "gap": "=btn_gap",
+              "visible": "=has_right",
+              "template": {
+                "type": "box",
+                "padding": 0,
+                "fill": "transparent",
+                "let": {
+                  "ent": "=item.entity != null && item.entity != '' ? item.entity : ''",
+                  "st": "=ent != '' ? state(ent) : null",
+                  "act_val": "=item.active_state != null && item.active_state != '' ? item.active_state : ''",
+                  "is_act": "=ent != '' && st != null && (act_val != '' ? (act_val == '>0' ? (num(st) != null && num(st) > 0) : str(st) == act_val) : (st == 'on' || st == 'playing' || st == 'home' || st == 'open'))",
+                  "v": "=lower(is_act ? (item.active_color != null && item.active_color != '' ? item.active_color : 'primary_solid') : (item.color != null && item.color != '' ? item.color : 'default'))",
+                  "is_solid": "=contains(v, 'solid')",
+                  "base_v": "=contains(v, 'success') ? 'success' : (contains(v, 'warning') ? 'warning' : (contains(v, 'danger') ? 'danger' : (contains(v, 'info') ? 'info' : (contains(v, 'plum') ? 'plum' : (contains(v, 'primary') ? 'primary' : (contains(v, 'muted') ? 'muted' : 'default'))))))",
+                  "is_tinted": "=base_v != 'default' && base_v != 'muted'",
+                  "tone": "=base_v == 'success' ? color(skin.dark ? '#45c289' : '#1f8a5b') : (base_v == 'warning' ? color(skin.dark ? '#f0b143' : '#b87614') : (base_v == 'danger' ? color(skin.dark ? '#f26d78' : '#cf3642') : (base_v == 'info' ? color(skin.dark ? '#6ca8e8' : '#2c6bb0') : (base_v == 'plum' ? color(skin.dark ? '#cb90b9' : '#7f4e71') : (base_v == 'primary' ? skin.primary : skin.muted)))))",
+                  "on_solid": "=base_v == 'danger' ? color(skin.dark ? '#1f080b' : '#ffffff') : color(skin.dark ? '#1a1208' : '#ffffff')",
+                  "b_fill": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.19 : 0.14) : skin.box)",
+                  "b_border": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.50 : 0.42) : skin.border)",
+                  "b_fg": "=is_solid ? on_solid : (is_tinted ? tone : (base_v == 'muted' ? skin.muted : skin.text))",
+                  "badge_ent": "=item.badge_entity != null && item.badge_entity != '' ? item.badge_entity : ''",
+                  "badge_val": "=badge_ent != '' ? state(badge_ent) : null",
+                  "show_badge": "=badge_val != null && badge_val != '' && badge_val != '0' && badge_val != 'off' && badge_val != 'unavailable' && badge_val != 'unknown'"
+                },
+                "child": {
+                  "type": "box",
+                  "height": "=btn_h",
+                  "padding": [
+                    0,
+                    14
+                  ],
+                  "radius": "=btn_r",
+                  "fill": "=b_fill",
+                  "border": "=b_border",
+                  "border_width": 1,
+                  "align": "center",
+                  "animate": 180,
+                  "tap": {
+                    "action": "navigate",
+                    "navigation_path": "=item.navigation_path != null && item.navigation_path != '' ? item.navigation_path : ('ks://plugin/hearth-ui/buttonBarTap/' + (ent != '' ? ent : '_') + '/' + (item.service != null && item.service != '' ? item.service : '_'))"
+                  },
+                  "child": {
+                    "type": "row",
+                    "align": "center",
+                    "gap": 7,
+                    "children": [
+                      {
+                        "type": "box",
+                        "width": 8,
+                        "height": 8,
+                        "radius": 999,
+                        "fill": "=color(skin.dark ? '#f26d78' : '#cf3642')",
+                        "visible": "=show_badge"
+                      },
+                      {
+                        "type": "icon",
+                        "icon": "=item.icon",
+                        "size": 18,
+                        "color": "=b_fg",
+                        "visible": "=item.icon != null && item.icon != ''"
+                      },
+                      {
+                        "type": "text",
+                        "text": "=item.label ?? ''",
+                        "size": 13,
+                        "weight": "semibold",
+                        "color": "=b_fg",
+                        "max_lines": 1,
+                        "visible": "=item.label != null && item.label != ''"
+                      },
+                      {
+                        "type": "box",
+                        "padding": [
+                          2,
+                          6
+                        ],
+                        "radius": 999,
+                        "fill": "=alpha(color(skin.dark ? '#f26d78' : '#cf3642'), 0.18)",
+                        "visible": "=show_badge",
+                        "child": {
+                          "type": "text",
+                          "text": "=str(badge_val)",
+                          "size": 11,
+                          "weight": "bold",
+                          "color": "=color(skin.dark ? '#f26d78' : '#cf3642')",
+                          "max_lines": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "repeat",
+          "direction": "wrap",
+          "items": "=all_btns",
+          "gap": "=btn_gap",
+          "visible": "=is_wrap",
+          "template": {
+            "type": "box",
+            "padding": 0,
+            "fill": "transparent",
+            "let": {
+              "ent": "=item.entity != null && item.entity != '' ? item.entity : ''",
+              "st": "=ent != '' ? state(ent) : null",
+              "act_val": "=item.active_state != null && item.active_state != '' ? item.active_state : ''",
+              "is_act": "=ent != '' && st != null && (act_val != '' ? (act_val == '>0' ? (num(st) != null && num(st) > 0) : str(st) == act_val) : (st == 'on' || st == 'playing' || st == 'home' || st == 'open'))",
+              "v": "=lower(is_act ? (item.active_color != null && item.active_color != '' ? item.active_color : 'primary_solid') : (item.color != null && item.color != '' ? item.color : 'default'))",
+              "is_solid": "=contains(v, 'solid')",
+              "base_v": "=contains(v, 'success') ? 'success' : (contains(v, 'warning') ? 'warning' : (contains(v, 'danger') ? 'danger' : (contains(v, 'info') ? 'info' : (contains(v, 'plum') ? 'plum' : (contains(v, 'primary') ? 'primary' : (contains(v, 'muted') ? 'muted' : 'default'))))))",
+              "is_tinted": "=base_v != 'default' && base_v != 'muted'",
+              "tone": "=base_v == 'success' ? color(skin.dark ? '#45c289' : '#1f8a5b') : (base_v == 'warning' ? color(skin.dark ? '#f0b143' : '#b87614') : (base_v == 'danger' ? color(skin.dark ? '#f26d78' : '#cf3642') : (base_v == 'info' ? color(skin.dark ? '#6ca8e8' : '#2c6bb0') : (base_v == 'plum' ? color(skin.dark ? '#cb90b9' : '#7f4e71') : (base_v == 'primary' ? skin.primary : skin.muted)))))",
+              "on_solid": "=base_v == 'danger' ? color(skin.dark ? '#1f080b' : '#ffffff') : color(skin.dark ? '#1a1208' : '#ffffff')",
+              "b_fill": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.19 : 0.14) : skin.box)",
+              "b_border": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.50 : 0.42) : skin.border)",
+              "b_fg": "=is_solid ? on_solid : (is_tinted ? tone : (base_v == 'muted' ? skin.muted : skin.text))",
+              "badge_ent": "=item.badge_entity != null && item.badge_entity != '' ? item.badge_entity : ''",
+              "badge_val": "=badge_ent != '' ? state(badge_ent) : null",
+              "show_badge": "=badge_val != null && badge_val != '' && badge_val != '0' && badge_val != 'off' && badge_val != 'unavailable' && badge_val != 'unknown'"
+            },
+            "child": {
+              "type": "box",
+              "height": "=btn_h",
+              "padding": [
+                0,
+                14
+              ],
+              "radius": "=btn_r",
+              "fill": "=b_fill",
+              "border": "=b_border",
+              "border_width": 1,
+              "align": "center",
+              "animate": 180,
+              "tap": {
+                "action": "navigate",
+                "navigation_path": "=item.navigation_path != null && item.navigation_path != '' ? item.navigation_path : ('ks://plugin/hearth-ui/buttonBarTap/' + (ent != '' ? ent : '_') + '/' + (item.service != null && item.service != '' ? item.service : '_'))"
+              },
+              "child": {
+                "type": "row",
+                "align": "center",
+                "gap": 7,
+                "children": [
+                  {
+                    "type": "box",
+                    "width": 8,
+                    "height": 8,
+                    "radius": 999,
+                    "fill": "=color(skin.dark ? '#f26d78' : '#cf3642')",
+                    "visible": "=show_badge"
+                  },
+                  {
+                    "type": "icon",
+                    "icon": "=item.icon",
+                    "size": 18,
+                    "color": "=b_fg",
+                    "visible": "=item.icon != null && item.icon != ''"
+                  },
+                  {
+                    "type": "text",
+                    "text": "=item.label ?? ''",
+                    "size": 13,
+                    "weight": "semibold",
+                    "color": "=b_fg",
+                    "max_lines": 1,
+                    "visible": "=item.label != null && item.label != ''"
+                  },
+                  {
+                    "type": "box",
+                    "padding": [
+                      2,
+                      6
+                    ],
+                    "radius": 999,
+                    "fill": "=alpha(color(skin.dark ? '#f26d78' : '#cf3642'), 0.18)",
+                    "visible": "=show_badge",
+                    "child": {
+                      "type": "text",
+                      "text": "=str(badge_val)",
+                      "size": 11,
+                      "weight": "bold",
+                      "color": "=color(skin.dark ? '#f26d78' : '#cf3642')",
+                      "max_lines": 1
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

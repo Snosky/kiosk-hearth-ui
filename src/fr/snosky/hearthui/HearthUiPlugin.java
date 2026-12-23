@@ -34,6 +34,7 @@ public final class HearthUiPlugin implements KioskPlugin {
     static final String CMD_OPEN_CLIMATE = "openClimate";
     static final String CMD_CLOSE_MODAL = "closeModal";
     static final String CMD_REFRESH_AGENDA = "refreshAgenda";
+    static final String CMD_BUTTON_BAR_TAP = "buttonBarTap";
 
     private final VoiceSkinController voiceSkin = new VoiceSkinController();
     private final ModalOverlayController modalOverlay = new ModalOverlayController();
@@ -162,6 +163,30 @@ public final class HearthUiPlugin implements KioskPlugin {
             modalOverlay.close();
         } else if (CMD_REFRESH_AGENDA.equals(command)) {
             agenda.refreshNow(System.currentTimeMillis());
+        } else if (CMD_BUTTON_BAR_TAP.equals(command)) {
+            handleButtonBarTap(commandArg(arguments, 0, ""), commandArg(arguments, 1, "_"));
+        }
+    }
+
+    private void handleButtonBarTap(String entityId, String serviceSpec) {
+        if (host == null) return;
+        String eid = entityId == null ? "" : entityId.trim();
+        String svc = serviceSpec == null ? "" : serviceSpec.trim();
+        if ("_".equals(eid)) eid = "";
+        if ("_".equals(svc)) svc = "";
+
+        if (!svc.isEmpty()) {
+            int dot = svc.indexOf('.');
+            if (dot > 0 && dot < svc.length() - 1) {
+                String domain = svc.substring(0, dot).trim();
+                String service = svc.substring(dot + 1).trim();
+                String target = VoiceSkinController.isValidEntityId(eid) ? eid : null;
+                HaServiceClient.callService(host, domain, service, null, target, null);
+                return;
+            }
+        }
+        if (VoiceSkinController.isValidEntityId(eid)) {
+            HaServiceClient.toggleEntity(host, eid, null);
         }
     }
 

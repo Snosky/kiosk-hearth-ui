@@ -86,13 +86,13 @@
       {
         "key": "thermostat",
         "name": "Hearth UI - Thermostat",
-        "description": "Current temperature, optional icon/title, HVAC mode controls, and tactile setpoint modal.",
+        "description": "Standalone temperature control card for dashboards and popups with optional header and HVAC modes.",
         "icon": "mdi:thermostat",
         "group": "controls",
         "template": "cards/hearth-thermostat.json",
         "size": {
           "columns": 6,
-          "rows": 2
+          "rows": "auto"
         },
         "settings": [
           {
@@ -104,103 +104,50 @@
             ]
           },
           {
+            "key": "title",
+            "type": "text",
+            "name": "Title (optional)",
+            "placeholder": "Defaults to entity name"
+          },
+          {
             "key": "icon",
             "type": "icon",
             "name": "Icon (optional)",
             "default": ""
           },
           {
-            "key": "title",
-            "type": "text",
-            "name": "Title (optional)",
-            "placeholder": "Hidden when empty"
+            "key": "show_header",
+            "type": "switch",
+            "name": "Show header",
+            "default": true
           },
           {
-            "key": "hvac_modes_feature",
+            "key": "show_current_temp",
+            "type": "switch",
+            "name": "Show current temperature",
+            "default": true
+          },
+          {
+            "key": "show_hvac_modes",
+            "type": "switch",
+            "name": "Show HVAC mode buttons",
+            "default": true
+          },
+          {
+            "key": "step",
             "type": "select",
-            "name": "HVAC mode controls",
-            "default": "icons",
+            "name": "Temperature step",
+            "default": 0.5,
             "options": [
               {
-                "value": "icons",
-                "label": "Icons (Heat / Off)"
+                "value": 0.5,
+                "label": "0.5°"
               },
               {
-                "value": "icons_auto",
-                "label": "Icons (Heat / Auto / Off)"
-              },
-              {
-                "value": "buttons",
-                "label": "Buttons (Heat / Off)"
-              },
-              {
-                "value": "dropdown",
-                "label": "Compact badge"
-              },
-              {
-                "value": "none",
-                "label": "Hidden"
+                "value": 1,
+                "label": "1°"
               }
             ]
-          },
-          {
-            "key": "size_variant",
-            "type": "select",
-            "name": "Size variant",
-            "default": "sm",
-            "options": [
-              {
-                "value": "xs",
-                "label": "XS (1 row)"
-              },
-              {
-                "value": "sm",
-                "label": "SM (2 rows · default)"
-              },
-              {
-                "value": "md",
-                "label": "MD (3 rows)"
-              },
-              {
-                "value": "lg",
-                "label": "LG (4 rows)"
-              },
-              {
-                "value": "xl",
-                "label": "XL (5 rows)"
-              },
-              {
-                "value": "2xl",
-                "label": "2XL (6 rows)"
-              }
-            ]
-          },
-          {
-            "key": "icon_size",
-            "type": "number",
-            "name": "Icon size (dp, 0 = Auto)",
-            "default": 0,
-            "min": 0,
-            "max": 64,
-            "step": 2
-          },
-          {
-            "key": "title_size",
-            "type": "number",
-            "name": "Title size (sp, 0 = Auto)",
-            "default": 0,
-            "min": 0,
-            "max": 48,
-            "step": 1
-          },
-          {
-            "key": "temp_size",
-            "type": "number",
-            "name": "Temperature size (sp, 0 = Auto)",
-            "default": 0,
-            "min": 0,
-            "max": 72,
-            "step": 2
           }
         ]
       },

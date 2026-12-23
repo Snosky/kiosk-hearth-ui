@@ -1,0 +1,634 @@
+{
+  "type": "box",
+  "padding": 0,
+  "fill": "transparent",
+  "let": {
+    "state_raw": "=entity.state ?? 'off'",
+    "is_playing": "=state_raw == 'playing'",
+    "is_paused": "=state_raw == 'paused'",
+    "is_buffering": "=state_raw == 'buffering'",
+    "is_active": "=is_playing || is_paused || is_buffering || state_raw == 'idle' || state_raw == 'on'",
+    "is_off": "=state_raw == 'off' || state_raw == 'standby' || state_raw == 'unavailable' || state_raw == 'unknown'",
+    "is_muted": "=entity.attributes.is_volume_muted == true",
+    "accent": "=is_playing ? skin.primary : (is_paused || is_buffering ? alpha(skin.primary, 0.85) : skin.muted)",
+    "pad": "=config.padding != null && config.padding > 0 ? config.padding : 12",
+    "card_fill": "=is_playing ? alpha(skin.primary, skin.dark ? 0.14 : 0.10) : 'transparent'",
+    "card_border": "=is_playing ? alpha(skin.primary, skin.dark ? 0.44 : 0.36) : 'transparent'",
+    "display_name": "=config.title != null && config.title != '' ? config.title : (card.name ?? entity.name ?? data.i18n.media_title_default ?? 'Media Player')",
+    "display_icon": "=config.icon != null && config.icon != '' ? config.icon : (card.icon ?? entity.icon ?? 'mdi:speaker')",
+    "media_title": "=entity.attributes.media_title != null && entity.attributes.media_title != '' ? entity.attributes.media_title : (is_off ? (data.i18n.media_state_off ?? 'Off') : (data.i18n.media_nothing_playing ?? 'Nothing playing'))",
+    "media_artist": "=entity.attributes.media_artist ?? entity.attributes.media_series_title ?? entity.attributes.app_name ?? ''",
+    "media_album": "=entity.attributes.media_album_name ?? ''",
+    "sub_line": "=media_artist != '' ? media_artist : (media_album != '' ? media_album : display_name)",
+    "source_name": "=entity.attributes.source ?? entity.attributes.app_name ?? ''",
+    "artwork_url": "=entity.attributes.entity_picture ?? entity.attributes.media_image_url ?? ''",
+    "has_artwork": "=config.show_artwork != false && artwork_url != '' && !is_off",
+    "dur": "=num(entity.attributes.media_duration) ?? 0",
+    "pos": "=num(entity.attributes.media_position) ?? 0",
+    "progress_val": "=dur > 0 ? clamp(pos / dur, 0, 1) : 0",
+    "vol_raw": "=num(entity.attributes.volume_level) ?? 0",
+    "vol_min": "=clamp((num(config.volume_min) ?? 0) / 100, 0, 1)",
+    "vol_max": "=clamp((num(config.volume_max) ?? 100) / 100, vol_min, 1)",
+    "vol_pct": "=round(clamp(vol_raw, 0, 1) * 100)",
+    "status_label": "=is_playing ? (data.i18n.media_state_playing ?? 'Playing') : (is_paused ? (data.i18n.media_state_paused ?? 'Paused') : (is_buffering ? (data.i18n.media_state_buffering ?? 'Buffering') : (is_off ? (data.i18n.media_state_off ?? 'Off') : (data.i18n.media_state_idle ?? 'Idle'))))",
+    "layout_mode": "=config.layout ?? 'default'",
+    "show_ctrl": "=config.show_controls != false",
+    "show_prog": "=config.show_progress != false && !is_off && dur > 0",
+    "show_vol": "=config.show_volume != false && !is_off",
+    "show_pwr": "=config.show_power != false",
+    "show_src": "=config.show_source != false && source_name != '' && !is_off"
+  },
+  "child": {
+    "type": "box",
+    "padding": 0,
+    "radius": "=size.radius",
+    "fill": "=card_fill",
+    "border": "=card_border",
+    "border_width": 1,
+    "clip": true,
+    "animate": 200,
+    "child": {
+      "type": "stack",
+      "children": [
+        {
+          "type": "box",
+          "padding": "=pad",
+          "visible": "=layout_mode == 'compact'",
+          "child": {
+            "type": "column",
+            "fill": true,
+            "gap": 8,
+            "children": [
+              {
+                "type": "row",
+                "fill": true,
+                "align": "center",
+                "gap": 10,
+                "children": [
+                  {
+                    "type": "box",
+                    "width": 44,
+                    "height": 44,
+                    "radius": 12,
+                    "fill": "=is_playing ? alpha(skin.primary, skin.dark ? 0.22 : 0.16) : skin.box",
+                    "border": "=is_playing ? alpha(skin.primary, skin.dark ? 0.48 : 0.40) : skin.border",
+                    "border_width": 1,
+                    "clip": true,
+                    "align": "center",
+                    "tap": {
+                      "action": "more-info",
+                      "entity": "=entity.id"
+                    },
+                    "child": {
+                      "type": "stack",
+                      "children": [
+                        {
+                          "type": "image",
+                          "source": "=artwork_url",
+                          "width": 44,
+                          "height": 44,
+                          "radius": 12,
+                          "fit": "cover",
+                          "visible": "=has_artwork"
+                        },
+                        {
+                          "type": "icon",
+                          "icon": "=display_icon",
+                          "size": 22,
+                          "color": "=is_playing ? skin.primary : skin.muted",
+                          "visible": "=!has_artwork"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "column",
+                    "flex": 1,
+                    "gap": 1,
+                    "tap": {
+                      "action": "more-info",
+                      "entity": "=entity.id"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "=media_title",
+                        "size": 14,
+                        "weight": "bold",
+                        "color": "=is_off ? skin.muted : skin.text",
+                        "max_lines": 1
+                      },
+                      {
+                        "type": "text",
+                        "text": "=is_off ? display_name : sub_line",
+                        "size": 11,
+                        "color": "skin.muted",
+                        "max_lines": 1
+                      }
+                    ]
+                  },
+                  {
+                    "type": "row",
+                    "align": "center",
+                    "gap": 4,
+                    "visible": "=show_ctrl",
+                    "children": [
+                      {
+                        "type": "box",
+                        "width": 44,
+                        "height": 44,
+                        "radius": 12,
+                        "fill": "skin.box",
+                        "border": "skin.border",
+                        "border_width": 1,
+                        "align": "center",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "media_player.media_previous_track",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          }
+                        },
+                        "child": {
+                          "type": "icon",
+                          "icon": "mdi:skip-previous",
+                          "size": 20,
+                          "color": "skin.text"
+                        }
+                      },
+                      {
+                        "type": "box",
+                        "width": 44,
+                        "height": 44,
+                        "radius": 12,
+                        "fill": "=is_playing ? skin.primary : alpha(skin.primary, skin.dark ? 0.20 : 0.16)",
+                        "border": "=is_playing ? skin.primary : alpha(skin.primary, skin.dark ? 0.48 : 0.40)",
+                        "border_width": 1,
+                        "align": "center",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "media_player.media_play_pause",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          }
+                        },
+                        "child": {
+                          "type": "icon",
+                          "icon": "=is_playing ? 'mdi:pause' : 'mdi:play'",
+                          "size": 22,
+                          "color": "=is_playing ? color(skin.dark ? '#1a1208' : '#ffffff') : skin.primary"
+                        }
+                      },
+                      {
+                        "type": "box",
+                        "width": 44,
+                        "height": 44,
+                        "radius": 12,
+                        "fill": "skin.box",
+                        "border": "skin.border",
+                        "border_width": 1,
+                        "align": "center",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "media_player.media_next_track",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          }
+                        },
+                        "child": {
+                          "type": "icon",
+                          "icon": "mdi:skip-next",
+                          "size": 20,
+                          "color": "skin.text"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "progress",
+                "value": "=progress_val",
+                "height": 4,
+                "radius": 4,
+                "color": "skin.primary",
+                "track": "skin.box",
+                "animate": 260,
+                "visible": "=show_prog"
+              }
+            ]
+          }
+        },
+        {
+          "type": "column",
+          "fill": true,
+          "gap": 0,
+          "visible": "=layout_mode != 'compact'",
+          "children": [
+            {
+              "type": "box",
+              "height": 132,
+              "fill": "=is_playing ? alpha(skin.primary, skin.dark ? 0.16 : 0.12) : skin.box",
+              "clip": true,
+              "visible": "=layout_mode == 'artwork'",
+              "tap": {
+                "action": "more-info",
+                "entity": "=entity.id"
+              },
+              "child": {
+                "type": "stack",
+                "children": [
+                  {
+                    "type": "image",
+                    "source": "=artwork_url",
+                    "position": {
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0
+                    },
+                    "fit": "cover",
+                    "visible": "=has_artwork"
+                  },
+                  {
+                    "type": "box",
+                    "position": {
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0
+                    },
+                    "align": "center",
+                    "visible": "=!has_artwork",
+                    "child": {
+                      "type": "icon",
+                      "icon": "=display_icon",
+                      "size": 44,
+                      "color": "=is_playing ? skin.primary : skin.muted"
+                    }
+                  },
+                  {
+                    "type": "row",
+                    "position": {
+                      "left": 10,
+                      "top": 10,
+                      "right": 10
+                    },
+                    "align": "center",
+                    "gap": 6,
+                    "children": [
+                      {
+                        "type": "box",
+                        "padding": [
+                          4,
+                          8
+                        ],
+                        "radius": 999,
+                        "fill": "=color(skin.dark ? '#0d0b0ab8' : '#fcfaf6d6')",
+                        "border": "skin.border",
+                        "border_width": 1,
+                        "visible": "=show_src",
+                        "child": {
+                          "type": "text",
+                          "text": "=source_name",
+                          "size": 10,
+                          "weight": "bold",
+                          "color": "skin.text",
+                          "max_lines": 1
+                        }
+                      },
+                      {
+                        "type": "box",
+                        "flex": 1,
+                        "fill": "transparent"
+                      },
+                      {
+                        "type": "box",
+                        "width": 44,
+                        "height": 44,
+                        "radius": 14,
+                        "fill": "=color(skin.dark ? '#0d0b0ab8' : '#fcfaf6d6')",
+                        "border": "skin.border",
+                        "border_width": 1,
+                        "align": "center",
+                        "visible": "=show_pwr",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "media_player.toggle",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          }
+                        },
+                        "child": {
+                          "type": "icon",
+                          "icon": "mdi:power",
+                          "size": 18,
+                          "color": "=is_off ? skin.muted : skin.primary"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "box",
+              "padding": "=pad",
+              "child": {
+                "type": "column",
+                "fill": true,
+                "gap": 10,
+                "children": [
+                  {
+                    "type": "row",
+                    "fill": true,
+                    "align": "center",
+                    "gap": 10,
+                    "children": [
+                      {
+                        "type": "box",
+                        "width": 54,
+                        "height": 54,
+                        "radius": 14,
+                        "fill": "=is_playing ? alpha(skin.primary, skin.dark ? 0.22 : 0.16) : skin.box",
+                        "border": "=is_playing ? alpha(skin.primary, skin.dark ? 0.48 : 0.40) : skin.border",
+                        "border_width": 1,
+                        "clip": true,
+                        "align": "center",
+                        "visible": "=layout_mode != 'artwork' && config.show_artwork != false",
+                        "tap": {
+                          "action": "more-info",
+                          "entity": "=entity.id"
+                        },
+                        "child": {
+                          "type": "stack",
+                          "children": [
+                            {
+                              "type": "image",
+                              "source": "=artwork_url",
+                              "width": 54,
+                              "height": 54,
+                              "radius": 14,
+                              "fit": "cover",
+                              "visible": "=has_artwork"
+                            },
+                            {
+                              "type": "icon",
+                              "icon": "=display_icon",
+                              "size": 24,
+                              "color": "=is_playing ? skin.primary : skin.muted",
+                              "visible": "=!has_artwork"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "column",
+                        "flex": 1,
+                        "gap": 2,
+                        "tap": {
+                          "action": "more-info",
+                          "entity": "=entity.id"
+                        },
+                        "children": [
+                          {
+                            "type": "row",
+                            "align": "center",
+                            "gap": 6,
+                            "children": [
+                              {
+                                "type": "text",
+                                "flex": 1,
+                                "text": "=display_name",
+                                "size": 11,
+                                "weight": "semibold",
+                                "color": "skin.muted",
+                                "max_lines": 1
+                              },
+                              {
+                                "type": "box",
+                                "padding": [
+                                  2,
+                                  7
+                                ],
+                                "radius": 999,
+                                "fill": "=is_playing ? alpha(skin.primary, skin.dark ? 0.20 : 0.14) : skin.box",
+                                "border": "=is_playing ? alpha(skin.primary, skin.dark ? 0.45 : 0.36) : skin.border",
+                                "border_width": 1,
+                                "visible": "=layout_mode != 'artwork' && show_src",
+                                "child": {
+                                  "type": "text",
+                                  "text": "=source_name",
+                                  "size": 9,
+                                  "weight": "bold",
+                                  "color": "=is_playing ? skin.primary : skin.muted",
+                                  "max_lines": 1
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "=media_title",
+                            "size": 16,
+                            "weight": "bold",
+                            "color": "=is_off ? skin.muted : skin.text",
+                            "max_lines": 1
+                          },
+                          {
+                            "type": "text",
+                            "text": "=is_off ? status_label : (media_artist != '' ? media_artist : status_label)",
+                            "size": 12,
+                            "color": "skin.muted",
+                            "max_lines": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "box",
+                        "width": 44,
+                        "height": 44,
+                        "radius": 14,
+                        "fill": "=is_off ? skin.box : alpha(skin.primary, skin.dark ? 0.18 : 0.14)",
+                        "border": "=is_off ? skin.border : alpha(skin.primary, skin.dark ? 0.44 : 0.36)",
+                        "border_width": 1,
+                        "align": "center",
+                        "visible": "=layout_mode != 'artwork' && show_pwr",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "media_player.toggle",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          }
+                        },
+                        "child": {
+                          "type": "icon",
+                          "icon": "mdi:power",
+                          "size": 19,
+                          "color": "=is_off ? skin.muted : skin.primary"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "progress",
+                    "value": "=progress_val",
+                    "height": 5,
+                    "radius": 4,
+                    "color": "skin.primary",
+                    "track": "skin.box",
+                    "animate": 260,
+                    "visible": "=show_prog"
+                  },
+                  {
+                    "type": "row",
+                    "fill": true,
+                    "align": "center",
+                    "justify": "center",
+                    "gap": 8,
+                    "visible": "=show_ctrl",
+                    "children": [
+                      {
+                        "type": "box",
+                        "width": 46,
+                        "height": 46,
+                        "radius": 14,
+                        "fill": "skin.box",
+                        "border": "skin.border",
+                        "border_width": 1,
+                        "align": "center",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "media_player.media_previous_track",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          }
+                        },
+                        "child": {
+                          "type": "icon",
+                          "icon": "mdi:skip-previous",
+                          "size": 22,
+                          "color": "skin.text"
+                        }
+                      },
+                      {
+                        "type": "box",
+                        "width": 56,
+                        "height": 46,
+                        "radius": 14,
+                        "fill": "=is_playing ? skin.primary : alpha(skin.primary, skin.dark ? 0.22 : 0.16)",
+                        "border": "=is_playing ? skin.primary : alpha(skin.primary, skin.dark ? 0.48 : 0.40)",
+                        "border_width": 1,
+                        "align": "center",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "media_player.media_play_pause",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          }
+                        },
+                        "child": {
+                          "type": "icon",
+                          "icon": "=is_playing ? 'mdi:pause' : 'mdi:play'",
+                          "size": 24,
+                          "color": "=is_playing ? color(skin.dark ? '#1a1208' : '#ffffff') : skin.primary"
+                        }
+                      },
+                      {
+                        "type": "box",
+                        "width": 46,
+                        "height": 46,
+                        "radius": 14,
+                        "fill": "skin.box",
+                        "border": "skin.border",
+                        "border_width": 1,
+                        "align": "center",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "media_player.media_next_track",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          }
+                        },
+                        "child": {
+                          "type": "icon",
+                          "icon": "mdi:skip-next",
+                          "size": 22,
+                          "color": "skin.text"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "row",
+                    "fill": true,
+                    "align": "center",
+                    "gap": 10,
+                    "visible": "=show_vol",
+                    "children": [
+                      {
+                        "type": "box",
+                        "width": 44,
+                        "height": 44,
+                        "radius": 12,
+                        "fill": "=is_muted ? alpha(skin.primary, skin.dark ? 0.20 : 0.14) : skin.box",
+                        "border": "=is_muted ? alpha(skin.primary, skin.dark ? 0.44 : 0.36) : skin.border",
+                        "border_width": 1,
+                        "align": "center",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "media_player.volume_mute",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          },
+                          "data": {
+                            "is_volume_muted": "=!is_muted"
+                          }
+                        },
+                        "child": {
+                          "type": "icon",
+                          "icon": "=is_muted ? 'mdi:volume-off' : (vol_pct < 35 ? 'mdi:volume-low' : (vol_pct < 70 ? 'mdi:volume-medium' : 'mdi:volume-high'))",
+                          "size": 19,
+                          "color": "=is_muted ? skin.primary : skin.text"
+                        }
+                      },
+                      {
+                        "type": "slider",
+                        "flex": 1,
+                        "value": "=is_muted ? vol_min : clamp(vol_raw, vol_min, vol_max)",
+                        "min": "=vol_min",
+                        "max": "=vol_max",
+                        "step": 0.01,
+                        "color": "skin.primary",
+                        "track": "skin.box",
+                        "on_change": {
+                          "action": "perform-action",
+                          "perform_action": "media_player.volume_set",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          },
+                          "data": {
+                            "volume_level": "=round(clamp(value, vol_min, vol_max) * 100) / 100"
+                          }
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "=is_muted ? (data.i18n.media_muted ?? 'Muted') : (vol_pct + '%')",
+                        "size": 11,
+                        "weight": "semibold",
+                        "color": "skin.muted",
+                        "align": "end",
+                        "max_lines": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

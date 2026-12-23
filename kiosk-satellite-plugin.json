@@ -2566,6 +2566,123 @@
             ]
           }
         ]
+      },
+      {
+        "key": "media-player",
+        "name": "Hearth UI - Media Player",
+        "description": "Media player card with artwork, progress bar, transport controls, volume limits, source badge, and power toggle.",
+        "icon": "mdi:speaker",
+        "group": "media",
+        "template": "cards/hearth-media-player.json",
+        "size": {
+          "columns": 6,
+          "rows": "auto"
+        },
+        "settings": [
+          {
+            "key": "entity",
+            "type": "entity",
+            "name": "Media player",
+            "domains": [
+              "media_player"
+            ]
+          },
+          {
+            "key": "title",
+            "type": "text",
+            "name": "Title",
+            "placeholder": "Entity name"
+          },
+          {
+            "key": "icon",
+            "type": "icon",
+            "name": "Icon",
+            "default": ""
+          },
+          {
+            "key": "layout",
+            "type": "select",
+            "name": "Layout",
+            "default": "default",
+            "options": [
+              {
+                "value": "default",
+                "label": "Default"
+              },
+              {
+                "value": "compact",
+                "label": "Compact"
+              },
+              {
+                "value": "artwork",
+                "label": "Artwork"
+              }
+            ]
+          },
+          {
+            "key": "show_artwork",
+            "type": "switch",
+            "name": "Artwork",
+            "default": true
+          },
+          {
+            "key": "show_progress",
+            "type": "switch",
+            "name": "Progress bar",
+            "default": true
+          },
+          {
+            "key": "show_controls",
+            "type": "switch",
+            "name": "Controls",
+            "default": true
+          },
+          {
+            "key": "show_volume",
+            "type": "switch",
+            "name": "Volume",
+            "default": true
+          },
+          {
+            "key": "volume_min",
+            "type": "number",
+            "name": "Min vol %",
+            "default": 0,
+            "min": 0,
+            "max": 100,
+            "step": 5
+          },
+          {
+            "key": "volume_max",
+            "type": "number",
+            "name": "Max vol %",
+            "default": 100,
+            "min": 0,
+            "max": 100,
+            "step": 5
+          },
+          {
+            "key": "show_power",
+            "type": "switch",
+            "name": "Power",
+            "default": true
+          },
+          {
+            "key": "show_source",
+            "type": "switch",
+            "name": "Source badge",
+            "default": true
+          },
+          {
+            "key": "padding",
+            "type": "number",
+            "name": "Padding",
+            "default": 0,
+            "min": 0,
+            "max": 32,
+            "step": 2
+          }
+        ]
       }
     ]
   },

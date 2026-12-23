@@ -139,6 +139,64 @@ class AssetsTest(unittest.TestCase):
         for token in ("g1", "g2", "g3", "g4", "buttonBarTap", '"type": "repeat"', "direction"):
             self.assertIn(token, raw)
 
+    def test_media_player_card_structure(self) -> None:
+        manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
+        cards_by_key = {card["key"]: card for card in manifest["dashboard"]["cards"]}
+        self.assertIn("media-player", cards_by_key)
+        setting_keys = {s["key"] for s in cards_by_key["media-player"].get("settings", [])}
+        for key in (
+            "entity",
+            "title",
+            "icon",
+            "layout",
+            "show_artwork",
+            "show_progress",
+            "show_controls",
+            "show_volume",
+            "volume_min",
+            "volume_max",
+            "show_power",
+            "show_source",
+            "padding",
+        ):
+            self.assertIn(key, setting_keys)
+
+        raw = (ROOT / "assets" / "cards" / "hearth-media-player.json").read_text(encoding="utf-8")
+        tpl = json.loads(raw)
+        self.assertEqual(tpl.get("fill"), "transparent")
+        self.assertIn("color(skin.dark ?", raw)
+        self.assertIn('"type": "slider"', raw)
+        for service in (
+            "media_player.media_play_pause",
+            "media_player.media_previous_track",
+            "media_player.media_next_track",
+            "media_player.volume_set",
+            "media_player.volume_mute",
+            "media_player.toggle",
+        ):
+            self.assertIn(service, raw)
+
+        def iter_strings(node):
+            if isinstance(node, str):
+                yield node
+            elif isinstance(node, dict):
+                for val in node.values():
+                    yield from iter_strings(val)
+            elif isinstance(node, list):
+                for item in node:
+                    yield from iter_strings(item)
+
+        for text in iter_strings(tpl):
+            if text.startswith("="):
+                depth = 0
+                for ch in text:
+                    if ch == "(":
+                        depth += 1
+                    elif ch == ")":
+                        depth -= 1
+                        self.assertGreaterEqual(depth, 0, f"Unbalanced ')' in hearth-media-player.json: {text}")
+                self.assertEqual(depth, 0, f"Unbalanced '(' in hearth-media-player.json: {text}")
+
     def test_customizable_cards_support_semantic_variants_and_typography(self) -> None:
         expected_cards = {
             "tile": ("hearth-tile-card.json", ["config.show_progress", "config.layout"]),

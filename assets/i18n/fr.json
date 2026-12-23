@@ -105,6 +105,14 @@
     "agenda_day_today": "Auj.",
     "agenda_day_tomorrow": "Dem.",
     "agenda_all_day": "Journée",
-    "agenda_event_default": "Événement"
+    "agenda_event_default": "Événement",
+    "media_title_default": "Lecteur multimédia",
+    "media_nothing_playing": "Aucune lecture",
+    "media_state_playing": "Lecture",
+    "media_state_paused": "En pause",
+    "media_state_buffering": "Chargement",
+    "media_state_idle": "Inactif",
+    "media_state_off": "Éteint",
+    "media_muted": "Muet"
   }
 }

@@ -105,6 +105,14 @@
     "agenda_day_today": "Today",
     "agenda_day_tomorrow": "Tomorrow",
     "agenda_all_day": "All day",
-    "agenda_event_default": "Event"
+    "agenda_event_default": "Event",
+    "media_title_default": "Media Player",
+    "media_nothing_playing": "Nothing playing",
+    "media_state_playing": "Playing",
+    "media_state_paused": "Paused",
+    "media_state_buffering": "Buffering",
+    "media_state_idle": "Idle",
+    "media_state_off": "Off",
+    "media_muted": "Muted"
   }
 }

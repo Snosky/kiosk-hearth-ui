@@ -26,6 +26,11 @@ ALLOWED_CAPABILITIES = {
     "player",
 }
 
+ALLOWED_CARD_GROUPS = {
+    "controls",
+    "information",
+    "layout",
+}
 ALLOWED_CARD_SETTING_TYPES = {
     "entity",
     "entities",
@@ -163,6 +168,12 @@ def _validate_cards(cards: Any) -> None:
                 raise ValueError(f"Card '{key}' must define a non-empty '{field}'")
         if not card["name"].startswith(DISPLAY_NAME_PREFIX):
             raise ValueError(f"Card '{key}' name must start with '{DISPLAY_NAME_PREFIX}'")
+
+        group = card.get("group")
+        if group is not None and group not in ALLOWED_CARD_GROUPS:
+            raise ValueError(
+                f"Card '{key}' has invalid group '{group}'. Allowed groups: {sorted(ALLOWED_CARD_GROUPS)}"
+            )
 
         description = card.get("description")
         if description is not None:

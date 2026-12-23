@@ -2568,7 +2568,7 @@
         "name": "Hearth UI - Media Player",
         "description": "Media player card with artwork, progress bar, transport controls, volume limits, source badge, and power toggle.",
         "icon": "mdi:speaker",
-        "group": "media",
+        "group": "controls",
         "template": "cards/hearth-media-player.json",
         "size": {
           "columns": 6,

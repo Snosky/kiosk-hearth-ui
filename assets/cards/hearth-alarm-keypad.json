@@ -198,85 +198,214 @@
         }
       },
       {
-        "type": "repeat",
-        "direction": "row",
-        "items": "=['1','2','3']",
+        "type": "row",
+        "fill": true,
         "gap": 8,
-        "template": {
-          "type": "box",
-          "flex": 1,
-          "height": "=key_h",
-          "radius": 14,
-          "fill": "skin.box",
-          "border": "skin.border",
-          "border_width": 1,
-          "align": "center",
-          "tap": {
-            "action": "navigate",
-            "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/' + item"
+        "children": [
+          {
+            "type": "box",
+            "flex": 1,
+            "height": "=key_h",
+            "radius": 14,
+            "fill": "skin.box",
+            "border": "skin.border",
+            "border_width": 1,
+            "align": "center",
+            "tap": {
+              "action": "navigate",
+              "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/1'"
+            },
+            "child": {
+              "type": "text",
+              "text": "1",
+              "size": 21,
+              "weight": "bold",
+              "color": "skin.text"
+            }
           },
-          "child": {
-            "type": "text",
-            "text": "=item",
-            "size": 21,
-            "weight": "bold",
-            "color": "skin.text"
+          {
+            "type": "box",
+            "flex": 1,
+            "height": "=key_h",
+            "radius": 14,
+            "fill": "skin.box",
+            "border": "skin.border",
+            "border_width": 1,
+            "align": "center",
+            "tap": {
+              "action": "navigate",
+              "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/2'"
+            },
+            "child": {
+              "type": "text",
+              "text": "2",
+              "size": 21,
+              "weight": "bold",
+              "color": "skin.text"
+            }
+          },
+          {
+            "type": "box",
+            "flex": 1,
+            "height": "=key_h",
+            "radius": 14,
+            "fill": "skin.box",
+            "border": "skin.border",
+            "border_width": 1,
+            "align": "center",
+            "tap": {
+              "action": "navigate",
+              "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/3'"
+            },
+            "child": {
+              "type": "text",
+              "text": "3",
+              "size": 21,
+              "weight": "bold",
+              "color": "skin.text"
+            }
           }
-        }
+        ]
       },
       {
-        "type": "repeat",
-        "direction": "row",
-        "items": "=['4','5','6']",
+        "type": "row",
+        "fill": true,
         "gap": 8,
-        "template": {
-          "type": "box",
-          "flex": 1,
-          "height": "=key_h",
-          "radius": 14,
-          "fill": "skin.box",
-          "border": "skin.border",
-          "border_width": 1,
-          "align": "center",
-          "tap": {
-            "action": "navigate",
-            "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/' + item"
+        "children": [
+          {
+            "type": "box",
+            "flex": 1,
+            "height": "=key_h",
+            "radius": 14,
+            "fill": "skin.box",
+            "border": "skin.border",
+            "border_width": 1,
+            "align": "center",
+            "tap": {
+              "action": "navigate",
+              "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/4'"
+            },
+            "child": {
+              "type": "text",
+              "text": "4",
+              "size": 21,
+              "weight": "bold",
+              "color": "skin.text"
+            }
           },
-          "child": {
-            "type": "text",
-            "text": "=item",
-            "size": 21,
-            "weight": "bold",
-            "color": "skin.text"
+          {
+            "type": "box",
+            "flex": 1,
+            "height": "=key_h",
+            "radius": 14,
+            "fill": "skin.box",
+            "border": "skin.border",
+            "border_width": 1,
+            "align": "center",
+            "tap": {
+              "action": "navigate",
+              "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/5'"
+            },
+            "child": {
+              "type": "text",
+              "text": "5",
+              "size": 21,
+              "weight": "bold",
+              "color": "skin.text"
+            }
+          },
+          {
+            "type": "box",
+            "flex": 1,
+            "height": "=key_h",
+            "radius": 14,
+            "fill": "skin.box",
+            "border": "skin.border",
+            "border_width": 1,
+            "align": "center",
+            "tap": {
+              "action": "navigate",
+              "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/6'"
+            },
+            "child": {
+              "type": "text",
+              "text": "6",
+              "size": 21,
+              "weight": "bold",
+              "color": "skin.text"
+            }
           }
-        }
+        ]
       },
       {
-        "type": "repeat",
-        "direction": "row",
-        "items": "=['7','8','9']",
+        "type": "row",
+        "fill": true,
         "gap": 8,
-        "template": {
-          "type": "box",
-          "flex": 1,
-          "height": "=key_h",
-          "radius": 14,
-          "fill": "skin.box",
-          "border": "skin.border",
-          "border_width": 1,
-          "align": "center",
-          "tap": {
-            "action": "navigate",
-            "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/' + item"
+        "children": [
+          {
+            "type": "box",
+            "flex": 1,
+            "height": "=key_h",
+            "radius": 14,
+            "fill": "skin.box",
+            "border": "skin.border",
+            "border_width": 1,
+            "align": "center",
+            "tap": {
+              "action": "navigate",
+              "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/7'"
+            },
+            "child": {
+              "type": "text",
+              "text": "7",
+              "size": 21,
+              "weight": "bold",
+              "color": "skin.text"
+            }
           },
-          "child": {
-            "type": "text",
-            "text": "=item",
-            "size": 21,
-            "weight": "bold",
-            "color": "skin.text"
+          {
+            "type": "box",
+            "flex": 1,
+            "height": "=key_h",
+            "radius": 14,
+            "fill": "skin.box",
+            "border": "skin.border",
+            "border_width": 1,
+            "align": "center",
+            "tap": {
+              "action": "navigate",
+              "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/8'"
+            },
+            "child": {
+              "type": "text",
+              "text": "8",
+              "size": 21,
+              "weight": "bold",
+              "color": "skin.text"
+            }
+          },
+          {
+            "type": "box",
+            "flex": 1,
+            "height": "=key_h",
+            "radius": 14,
+            "fill": "skin.box",
+            "border": "skin.border",
+            "border_width": 1,
+            "align": "center",
+            "tap": {
+              "action": "navigate",
+              "navigation_path": "='ks://plugin/hearth-ui/alarmKeypadAction/' + eid + '/digit/9'"
+            },
+            "child": {
+              "type": "text",
+              "text": "9",
+              "size": 21,
+              "weight": "bold",
+              "color": "skin.text"
+            }
           }
-        }
+        ]
       },
       {
         "type": "row",

@@ -4,10 +4,11 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.2.4 (2026-12-09)</small>
+## 0.3.0 (2026-12-23)
 
-* feat(voice): support per-device overrides and {device} placeholder for fleet sync ([4c64ebd](https://github.com/Snosky/kiosk-hearth-ui/commit/4c64ebd))
-* fix(thermostat): make icon container track icon size and add height-responsive auto sizing ([b8cc309](https://github.com/Snosky/kiosk-hearth-ui/commit/b8cc309))
+* feat(cards): add xs-2xl responsive size variants to Hearth UI Thermostat ([3dcf71f](https://github.com/Snosky/kiosk-hearth-ui/commit/3dcf71f))
+* feat(cards): update cards for native text scale, calendar filter, and new customizable cards ([7d916d3](https://github.com/Snosky/kiosk-hearth-ui/commit/7d916d3))
+* feat(tools): enforce 64KB card template limit and minify card JSON in build ([ce2f9e4](https://github.com/Snosky/kiosk-hearth-ui/commit/ce2f9e4))
 
 ## 0.2.0 (2026-12-09)
 

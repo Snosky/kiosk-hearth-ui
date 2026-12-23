@@ -78,7 +78,7 @@
                   "animate": 180,
                   "tap": {
                     "action": "navigate",
-                    "navigation_path": "=item.navigation_path != null && item.navigation_path != '' ? item.navigation_path : ('ks://plugin/hearth-ui/buttonBarTap/' + (ent != '' ? ent : '_') + '/' + (item.service != null && item.service != '' ? item.service : '_'))"
+                    "navigation_path": "=lower(item.tap_action ?? 'toggle') == 'none' ? '' : (lower(item.tap_action ?? '') == 'dashboard' && item.dashboard != null && item.dashboard != '' ? item.dashboard : (lower(item.tap_action ?? '') == 'navigate' || (item.navigation_path != null && item.navigation_path != '' && lower(item.tap_action ?? '') != 'perform action') ? (item.navigation_path ?? '') : ('ks://plugin/hearth-ui/buttonBarTap/' + (ent != '' ? ent : '_') + '/' + (item.service != null && item.service != '' ? item.service : '_') + '/' + (item.service_data != null && item.service_data != '' ? item.service_data : '_'))))"
                   },
                   "child": {
                     "type": "row",
@@ -182,7 +182,7 @@
                   "animate": 180,
                   "tap": {
                     "action": "navigate",
-                    "navigation_path": "=item.navigation_path != null && item.navigation_path != '' ? item.navigation_path : ('ks://plugin/hearth-ui/buttonBarTap/' + (ent != '' ? ent : '_') + '/' + (item.service != null && item.service != '' ? item.service : '_'))"
+                    "navigation_path": "=lower(item.tap_action ?? 'toggle') == 'none' ? '' : (lower(item.tap_action ?? '') == 'dashboard' && item.dashboard != null && item.dashboard != '' ? item.dashboard : (lower(item.tap_action ?? '') == 'navigate' || (item.navigation_path != null && item.navigation_path != '' && lower(item.tap_action ?? '') != 'perform action') ? (item.navigation_path ?? '') : ('ks://plugin/hearth-ui/buttonBarTap/' + (ent != '' ? ent : '_') + '/' + (item.service != null && item.service != '' ? item.service : '_') + '/' + (item.service_data != null && item.service_data != '' ? item.service_data : '_'))))"
                   },
                   "child": {
                     "type": "row",
@@ -281,7 +281,7 @@
               "animate": 180,
               "tap": {
                 "action": "navigate",
-                "navigation_path": "=item.navigation_path != null && item.navigation_path != '' ? item.navigation_path : ('ks://plugin/hearth-ui/buttonBarTap/' + (ent != '' ? ent : '_') + '/' + (item.service != null && item.service != '' ? item.service : '_'))"
+                "navigation_path": "=lower(item.tap_action ?? 'toggle') == 'none' ? '' : (lower(item.tap_action ?? '') == 'dashboard' && item.dashboard != null && item.dashboard != '' ? item.dashboard : (lower(item.tap_action ?? '') == 'navigate' || (item.navigation_path != null && item.navigation_path != '' && lower(item.tap_action ?? '') != 'perform action') ? (item.navigation_path ?? '') : ('ks://plugin/hearth-ui/buttonBarTap/' + (ent != '' ? ent : '_') + '/' + (item.service != null && item.service != '' ? item.service : '_') + '/' + (item.service_data != null && item.service_data != '' ? item.service_data : '_'))))"
               },
               "child": {
                 "type": "row",

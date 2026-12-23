@@ -164,16 +164,22 @@ public final class HearthUiPlugin implements KioskPlugin {
         } else if (CMD_REFRESH_AGENDA.equals(command)) {
             agenda.refreshNow(System.currentTimeMillis());
         } else if (CMD_BUTTON_BAR_TAP.equals(command)) {
-            handleButtonBarTap(commandArg(arguments, 0, ""), commandArg(arguments, 1, "_"));
+            handleButtonBarTap(
+                commandArg(arguments, 0, ""),
+                commandArg(arguments, 1, "_"),
+                commandArg(arguments, 2, "_")
+            );
         }
     }
 
-    private void handleButtonBarTap(String entityId, String serviceSpec) {
+    private void handleButtonBarTap(String entityId, String serviceSpec, String dataSpec) {
         if (host == null) return;
         String eid = entityId == null ? "" : entityId.trim();
         String svc = serviceSpec == null ? "" : serviceSpec.trim();
+        String rawData = dataSpec == null ? "" : dataSpec.trim();
         if ("_".equals(eid)) eid = "";
         if ("_".equals(svc)) svc = "";
+        if ("_".equals(rawData)) rawData = "";
 
         if (!svc.isEmpty()) {
             int dot = svc.indexOf('.');
@@ -181,13 +187,43 @@ public final class HearthUiPlugin implements KioskPlugin {
                 String domain = svc.substring(0, dot).trim();
                 String service = svc.substring(dot + 1).trim();
                 String target = VoiceSkinController.isValidEntityId(eid) ? eid : null;
-                HaServiceClient.callService(host, domain, service, null, target, null);
+                Map<String, Object> serviceData = parseKeyValueServiceData(rawData);
+                HaServiceClient.callService(host, domain, service, serviceData, target, null);
                 return;
             }
         }
         if (VoiceSkinController.isValidEntityId(eid)) {
             HaServiceClient.toggleEntity(host, eid, null);
         }
+    }
+
+    static Map<String, Object> parseKeyValueServiceData(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return null;
+        Map<String, Object> out = new HashMap<>();
+        String[] parts = raw.split("[,;]");
+        for (String part : parts) {
+            int eq = part.indexOf('=');
+            if (eq <= 0) continue;
+            String k = part.substring(0, eq).trim();
+            String v = part.substring(eq + 1).trim();
+            if (k.isEmpty()) continue;
+            if ("true".equalsIgnoreCase(v)) {
+                out.put(k, Boolean.TRUE);
+            } else if ("false".equalsIgnoreCase(v)) {
+                out.put(k, Boolean.FALSE);
+            } else {
+                try {
+                    if (v.indexOf('.') >= 0) {
+                        out.put(k, Double.valueOf(v));
+                    } else {
+                        out.put(k, Long.valueOf(v));
+                    }
+                } catch (NumberFormatException ignored) {
+                    out.put(k, v);
+                }
+            }
+        }
+        return out.isEmpty() ? null : out;
     }
 
     private void safeLog(String message) {

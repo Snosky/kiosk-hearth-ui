@@ -2472,12 +2472,13 @@
               {
                 "key": "active_state",
                 "type": "string",
-                "title": "Active state (optional)"
+                "title": "Active state"
               },
               {
                 "key": "color",
                 "type": "select",
                 "title": "Idle color",
+                "default": "Default",
                 "options": [
                   "Default",
                   "Primary",
@@ -2490,13 +2491,13 @@
                   "Info",
                   "Plum",
                   "Muted"
-                ],
-                "default": "Default"
+                ]
               },
               {
                 "key": "active_color",
                 "type": "select",
                 "title": "Active color",
+                "default": "Primary Solid",
                 "options": [
                   "Default",
                   "Primary",
@@ -2509,33 +2510,55 @@
                   "Info",
                   "Plum",
                   "Muted"
-                ],
-                "default": "Primary Solid"
+                ]
               },
               {
                 "key": "badge_entity",
                 "type": "entity",
-                "title": "Badge sensor (optional)"
+                "title": "Badge sensor"
               },
               {
                 "key": "align",
                 "type": "select",
-                "title": "Alignment",
+                "title": "Align",
+                "default": "Left",
                 "options": [
                   "Left",
                   "Right"
-                ],
-                "default": "Left"
+                ]
+              },
+              {
+                "key": "tap_action",
+                "type": "select",
+                "title": "Tap action",
+                "default": "Toggle",
+                "options": [
+                  "Toggle",
+                  "Navigate",
+                  "Dashboard",
+                  "Perform action",
+                  "None"
+                ]
+              },
+              {
+                "key": "dashboard",
+                "type": "dashboard",
+                "title": "Dashboard"
               },
               {
                 "key": "navigation_path",
                 "type": "string",
-                "title": "Navigation / popup path"
+                "title": "Route / popup"
               },
               {
                 "key": "service",
                 "type": "string",
                 "title": "Service (domain.service)"
+              },
+              {
+                "key": "service_data",
+                "type": "string",
+                "title": "Service data (k=v)"
               }
             ]
           }

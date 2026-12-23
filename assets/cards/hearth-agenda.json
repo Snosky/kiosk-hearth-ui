@@ -7,21 +7,17 @@
   "let": {
     "scale": "=config.mode == 'today' ? 1.5 : 1",
     "is_today": "=config.mode == 'today'",
-    "sel_cals": "=map(filter(config.calendars ?? [], c => (c.entity ?? c) != null && (c.entity ?? c) != ''), c => c.entity ?? c)",
+    "sel_cals": "=filter(map(config.calendars ?? [], c => c.entity ?? c), id => id != null && id != '')",
     "has_filter": "=len(sel_cals) > 0",
     "raw_events": "=is_today ? (data.agenda.todayEvents ?? []) : (data.agenda.events ?? [])",
-    "filtered_events": "=has_filter ? filter(raw_events, ev => len(filter(sel_cals, id => id == ev.entity)) > 0) : raw_events",
+    "filtered_events": "=has_filter ? filter(raw_events, ev => contains(sel_cals, ev.entity)) : raw_events",
+    "visible_events": "=slice(filtered_events, 0, 5)",
     "total_count": "=len(filtered_events)",
-    "overflow_count": "=total_count > 5 ? total_count - 5 : 0",
-    "e0": "=total_count > 0 ? filtered_events[0] : null",
-    "e1": "=total_count > 1 ? filtered_events[1] : null",
-    "e2": "=total_count > 2 ? filtered_events[2] : null",
-    "e3": "=total_count > 3 ? filtered_events[3] : null",
-    "e4": "=total_count > 4 ? filtered_events[4] : null"
+    "overflow_count": "=total_count > 5 ? total_count - 5 : 0"
   },
   "tap": {
     "action": "navigate",
-    "navigation_path": "=config.navigation_path != null && config.navigation_path != '' ? config.navigation_path : 'ks://calendar/week'"
+    "navigation_path": "ks://calendar/week"
   },
   "child": {
     "type": "column",
@@ -93,223 +89,52 @@
         }
       },
       {
-        "type": "box",
-        "padding": [
-          10,
-          14
-        ],
-        "radius": 12,
-        "fill": "skin.box",
-        "border": "skin.border",
-        "border_width": 1,
-        "visible": "=e0 != null",
-        "child": {
-          "type": "row",
-          "fill": true,
-          "align": "center",
-          "gap": 10,
-          "children": [
-            {
-              "type": "box",
-              "width": 10,
-              "height": 10,
-              "radius": 999,
-              "fill": "=(e0 != null ? e0.dot : null) ?? skin.primary"
-            },
-            {
-              "type": "text",
-              "text": "=e0 != null ? (e0.summary ?? '') : ''",
-              "size": "=14 * scale",
-              "weight": "semibold",
-              "color": "skin.text",
-              "flex": 1,
-              "max_lines": 1
-            },
-            {
-              "type": "text",
-              "text": "=e0 != null ? ((is_today ? e0.todayTime : e0.time) ?? '') : ''",
-              "size": "=12 * scale",
-              "weight": "semibold",
-              "color": "skin.muted",
-              "max_lines": 1
-            }
-          ]
-        }
-      },
-      {
-        "type": "box",
-        "padding": [
-          10,
-          14
-        ],
-        "radius": 12,
-        "fill": "skin.box",
-        "border": "skin.border",
-        "border_width": 1,
-        "visible": "=e1 != null",
-        "child": {
-          "type": "row",
-          "fill": true,
-          "align": "center",
-          "gap": 10,
-          "children": [
-            {
-              "type": "box",
-              "width": 10,
-              "height": 10,
-              "radius": 999,
-              "fill": "=(e1 != null ? e1.dot : null) ?? skin.primary"
-            },
-            {
-              "type": "text",
-              "text": "=e1 != null ? (e1.summary ?? '') : ''",
-              "size": "=14 * scale",
-              "weight": "semibold",
-              "color": "skin.text",
-              "flex": 1,
-              "max_lines": 1
-            },
-            {
-              "type": "text",
-              "text": "=e1 != null ? ((is_today ? e1.todayTime : e1.time) ?? '') : ''",
-              "size": "=12 * scale",
-              "weight": "semibold",
-              "color": "skin.muted",
-              "max_lines": 1
-            }
-          ]
-        }
-      },
-      {
-        "type": "box",
-        "padding": [
-          10,
-          14
-        ],
-        "radius": 12,
-        "fill": "skin.box",
-        "border": "skin.border",
-        "border_width": 1,
-        "visible": "=e2 != null",
-        "child": {
-          "type": "row",
-          "fill": true,
-          "align": "center",
-          "gap": 10,
-          "children": [
-            {
-              "type": "box",
-              "width": 10,
-              "height": 10,
-              "radius": 999,
-              "fill": "=(e2 != null ? e2.dot : null) ?? skin.primary"
-            },
-            {
-              "type": "text",
-              "text": "=e2 != null ? (e2.summary ?? '') : ''",
-              "size": "=14 * scale",
-              "weight": "semibold",
-              "color": "skin.text",
-              "flex": 1,
-              "max_lines": 1
-            },
-            {
-              "type": "text",
-              "text": "=e2 != null ? ((is_today ? e2.todayTime : e2.time) ?? '') : ''",
-              "size": "=12 * scale",
-              "weight": "semibold",
-              "color": "skin.muted",
-              "max_lines": 1
-            }
-          ]
-        }
-      },
-      {
-        "type": "box",
-        "padding": [
-          10,
-          14
-        ],
-        "radius": 12,
-        "fill": "skin.box",
-        "border": "skin.border",
-        "border_width": 1,
-        "visible": "=e3 != null",
-        "child": {
-          "type": "row",
-          "fill": true,
-          "align": "center",
-          "gap": 10,
-          "children": [
-            {
-              "type": "box",
-              "width": 10,
-              "height": 10,
-              "radius": 999,
-              "fill": "=(e3 != null ? e3.dot : null) ?? skin.primary"
-            },
-            {
-              "type": "text",
-              "text": "=e3 != null ? (e3.summary ?? '') : ''",
-              "size": "=14 * scale",
-              "weight": "semibold",
-              "color": "skin.text",
-              "flex": 1,
-              "max_lines": 1
-            },
-            {
-              "type": "text",
-              "text": "=e3 != null ? ((is_today ? e3.todayTime : e3.time) ?? '') : ''",
-              "size": "=12 * scale",
-              "weight": "semibold",
-              "color": "skin.muted",
-              "max_lines": 1
-            }
-          ]
-        }
-      },
-      {
-        "type": "box",
-        "padding": [
-          10,
-          14
-        ],
-        "radius": 12,
-        "fill": "skin.box",
-        "border": "skin.border",
-        "border_width": 1,
-        "visible": "=e4 != null",
-        "child": {
-          "type": "row",
-          "fill": true,
-          "align": "center",
-          "gap": 10,
-          "children": [
-            {
-              "type": "box",
-              "width": 10,
-              "height": 10,
-              "radius": 999,
-              "fill": "=(e4 != null ? e4.dot : null) ?? skin.primary"
-            },
-            {
-              "type": "text",
-              "text": "=e4 != null ? (e4.summary ?? '') : ''",
-              "size": "=14 * scale",
-              "weight": "semibold",
-              "color": "skin.text",
-              "flex": 1,
-              "max_lines": 1
-            },
-            {
-              "type": "text",
-              "text": "=e4 != null ? ((is_today ? e4.todayTime : e4.time) ?? '') : ''",
-              "size": "=12 * scale",
-              "weight": "semibold",
-              "color": "skin.muted",
-              "max_lines": 1
-            }
-          ]
+        "type": "repeat",
+        "items": "=visible_events",
+        "gap": 8,
+        "visible": "=total_count > 0",
+        "template": {
+          "type": "box",
+          "padding": [
+            10,
+            14
+          ],
+          "radius": 12,
+          "fill": "skin.box",
+          "border": "skin.border",
+          "border_width": 1,
+          "child": {
+            "type": "row",
+            "fill": true,
+            "align": "center",
+            "gap": 10,
+            "children": [
+              {
+                "type": "box",
+                "width": 10,
+                "height": 10,
+                "radius": 999,
+                "fill": "=item.dot ?? skin.primary"
+              },
+              {
+                "type": "text",
+                "text": "=item.summary ?? ''",
+                "size": "=14 * scale",
+                "weight": "semibold",
+                "color": "skin.text",
+                "flex": 1,
+                "max_lines": 1
+              },
+              {
+                "type": "text",
+                "text": "=(is_today ? item.todayTime : item.time) ?? ''",
+                "size": "=12 * scale",
+                "weight": "semibold",
+                "color": "skin.muted",
+                "max_lines": 1
+              }
+            ]
+          }
         }
       },
       {

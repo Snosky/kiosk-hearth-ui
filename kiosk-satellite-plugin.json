@@ -392,12 +392,6 @@
             "placeholder": "Defaults to localized title"
           },
           {
-            "key": "navigation_path",
-            "type": "text",
-            "name": "Tap navigation route",
-            "default": "ks://calendar/week"
-          },
-          {
             "key": "mode",
             "type": "select",
             "name": "Time range",

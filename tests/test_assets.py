@@ -87,16 +87,32 @@ class AssetsTest(unittest.TestCase):
         cards_by_key = {card["key"]: card for card in manifest["dashboard"]["cards"]}
         agenda_settings = {s["key"]: s for s in cards_by_key["agenda"].get("settings", [])}
         self.assertIn("calendars", agenda_settings)
+        self.assertNotIn("navigation_path", agenda_settings)
         cal_setting = agenda_settings["calendars"]
         self.assertEqual(cal_setting["type"], "entities")
         self.assertEqual(cal_setting.get("domains"), ["calendar"])
 
         tpl = json.loads((ROOT / "assets" / "cards" / "hearth-agenda.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            tpl.get("tap"),
+            {"action": "navigate", "navigation_path": "ks://calendar/week"},
+        )
         let_block = tpl.get("let", {})
-        for key in ("sel_cals", "has_filter", "raw_events", "filtered_events", "total_count", "overflow_count"):
+        for key in (
+            "sel_cals",
+            "has_filter",
+            "raw_events",
+            "filtered_events",
+            "visible_events",
+            "total_count",
+            "overflow_count",
+        ):
             self.assertIn(key, let_block)
         raw = json.dumps(tpl)
         self.assertIn("config.calendars", raw)
+        self.assertIn("contains(sel_cals, ev.entity)", raw)
+        self.assertIn("slice(filtered_events, 0, 5)", raw)
+        self.assertIn('"type": "repeat"', raw)
         self.assertIn("data.agenda.events", raw)
         self.assertIn("data.agenda.todayEvents", raw)
         self.assertIn("ev.entity", raw)

@@ -32,12 +32,15 @@
           "type": "row",
           "fill": true,
           "align": "center",
+          "justify": "=config.justify ?? 'start'",
           "gap": "=btn_gap",
           "visible": "=!is_wrap",
           "children": [
             {
               "type": "repeat",
               "direction": "row",
+              "fill": "=config.justify == 'space-between' && !has_right",
+              "justify": "=config.justify ?? 'start'",
               "items": "=left_btns",
               "gap": "=btn_gap",
               "visible": "=has_left",
@@ -241,6 +244,8 @@
         {
           "type": "repeat",
           "direction": "wrap",
+          "fill": true,
+          "justify": "=config.justify ?? 'start'",
           "items": "=all_btns",
           "gap": "=btn_gap",
           "visible": "=is_wrap",

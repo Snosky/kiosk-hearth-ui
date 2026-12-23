@@ -2405,6 +2405,30 @@
             ]
           },
           {
+            "key": "justify",
+            "type": "select",
+            "name": "Distribution",
+            "default": "start",
+            "options": [
+              {
+                "value": "start",
+                "label": "Start (left / right)"
+              },
+              {
+                "value": "space-between",
+                "label": "Space between"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "end",
+                "label": "End"
+              }
+            ]
+          },
+          {
             "key": "button_height",
             "type": "number",
             "name": "Button height (dp)",

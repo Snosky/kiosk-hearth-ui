@@ -4,6 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## 0.9.0 (2026-12-23)
+
+* feat!: split themed voice skins into companion plugins ([33af5a9](https://github.com/Snosky/kiosk-hearth-ui/commit/33af5a9))
+
 ## 0.8.0 (2026-12-23)
 
 * feat(cards): add media-player card with touch volume slider ([8e7ac7e](https://github.com/Snosky/kiosk-hearth-ui/commit/8e7ac7e))

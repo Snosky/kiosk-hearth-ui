@@ -84,6 +84,9 @@ class AssetsTest(unittest.TestCase):
 
     def test_agenda_supports_per_card_calendar_selection(self) -> None:
         manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
+        global_keys = {s["key"] for s in manifest.get("settings", [])}
+        self.assertNotIn("agendaExtraCalendars", global_keys)
+        self.assertNotIn("agendaExcludedCalendars", global_keys)
         cards_by_key = {card["key"]: card for card in manifest["dashboard"]["cards"]}
         agenda_settings = {s["key"]: s for s in cards_by_key["agenda"].get("settings", [])}
         self.assertIn("calendars", agenda_settings)

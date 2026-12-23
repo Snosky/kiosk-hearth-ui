@@ -17,9 +17,9 @@ import java.util.Set;
 import me.jxl.kiosk.plugins.PluginHost;
 
 /**
- * Discovers Home Assistant {@code calendar.*} entities (with optional manual include/exclude
- * overrides), fetches Today &amp; Tomorrow events via {@code calendar.get_events}, and publishes a
- * flat, template-ready {@code data.agenda} snapshot for {@code hearth-agenda}.
+ * Discovers Home Assistant {@code calendar.*} entities, fetches Today &amp; Tomorrow events via
+ * {@code calendar.get_events}, and publishes a template-ready {@code data.agenda} snapshot for
+ * {@code hearth-agenda} (which filters per-card via its own {@code calendars} setting).
  */
 final class AgendaController {
     static final String CARD_DATA_KEY = "agenda";
@@ -82,8 +82,6 @@ final class AgendaController {
     private PluginHost host;
     private HearthI18n i18n;
     private String parsedLanguage = "";
-    private List<String> extraCalendarIds = Collections.emptyList();
-    private Set<String> excludedCalendarIds = Collections.emptySet();
     private List<CalendarDef> discoveredCalendars = Collections.emptyList();
     private boolean discoveryDone;
     private long lastFetchMs;
@@ -93,11 +91,10 @@ final class AgendaController {
     private List<EventItem> todayItems = Collections.emptyList();
     private Map<String, Object> lastPublished;
 
-    synchronized void attach(PluginHost host, Map<String, Object> settings, HearthI18n i18n, long nowMs) {
+    synchronized void attach(PluginHost host, HearthI18n i18n, long nowMs) {
         this.host = host;
         this.i18n = i18n;
         this.parsedLanguage = i18n != null ? i18n.language() : "";
-        parseOverrides(settings);
         this.discoveredCalendars = Collections.emptyList();
         this.discoveryDone = false;
         this.loaded = false;
@@ -110,19 +107,13 @@ final class AgendaController {
         refreshNow(nowMs);
     }
 
-    synchronized void configure(Map<String, Object> settings, HearthI18n i18n, long nowMs) {
+    synchronized void configure(HearthI18n i18n, long nowMs) {
         String prevLang = this.i18n != null ? this.i18n.language() : "";
         this.i18n = i18n;
         String nextLang = i18n != null ? i18n.language() : "";
         boolean langChanged = !prevLang.equals(nextLang) || (!items.isEmpty() && !nextLang.equals(parsedLanguage));
 
-        List<String> prevExtra = this.extraCalendarIds;
-        Set<String> prevExcluded = this.excludedCalendarIds;
-        parseOverrides(settings);
-        if (!prevExtra.equals(this.extraCalendarIds) || !prevExcluded.equals(this.excludedCalendarIds)) {
-            this.lastFetchMs = 0L;
-            refreshNow(nowMs);
-        } else if (langChanged) {
+        if (langChanged) {
             publishSnapshot(true);
             if (!items.isEmpty()) {
                 this.lastFetchMs = 0L;
@@ -160,38 +151,12 @@ final class AgendaController {
         lastPublished = null;
     }
 
-    private void parseOverrides(Map<String, Object> settings) {
-        if (settings == null) {
-            this.extraCalendarIds = Collections.emptyList();
-            this.excludedCalendarIds = Collections.emptySet();
-            return;
-        }
-        this.extraCalendarIds = parseCalendarIdList(settings.get("agendaExtraCalendars"));
-        this.excludedCalendarIds = new HashSet<>(parseCalendarIdList(settings.get("agendaExcludedCalendars")));
-    }
-
-    static List<String> parseCalendarIdList(Object raw) {
-        if (raw == null) return Collections.emptyList();
-        List<String> out = new ArrayList<>();
-        if (raw instanceof List) {
-            for (Object item : (List<?>) raw) {
-                if (item != null) addValidCalendarId(String.valueOf(item), out);
-            }
-        } else {
-            String[] parts = String.valueOf(raw).split("[,;\\n]");
-            for (String part : parts) {
-                addValidCalendarId(part, out);
-            }
-        }
-        return out;
-    }
-
-    private static void addValidCalendarId(String raw, List<String> target) {
-        if (raw == null) return;
-        String trimmed = raw.trim();
-        if (trimmed.startsWith("calendar.") && trimmed.length() > "calendar.".length() && !target.contains(trimmed)) {
-            target.add(trimmed);
-        }
+    private void safeLog(String message) {
+        PluginHost h = this.host;
+        if (h == null) return;
+        try {
+            h.log(message);
+        } catch (Throwable ignored) {}
     }
 
     private void discoverAndFetch(final long nowMs) {
@@ -221,32 +186,21 @@ final class AgendaController {
                         }
                         discoveredCalendars = found;
                         discoveryDone = true;
+                        safeLog("Agenda discovered " + found.size() + " calendar(s)");
+                    } else {
+                        safeLog("Agenda get_states failed: " + err);
                     }
                     fetchEvents(nowMs);
                 }
             });
-        } catch (UnsupportedOperationException | IllegalStateException ignored) {
+        } catch (UnsupportedOperationException | IllegalStateException error) {
+            safeLog("Agenda get_states unavailable: " + error.getMessage());
             fetchEvents(nowMs);
         }
     }
 
     private List<CalendarDef> effectiveCalendars() {
-        Map<String, CalendarDef> byId = new LinkedHashMap<>();
-        for (CalendarDef def : discoveredCalendars) {
-            if (!excludedCalendarIds.contains(def.entityId)) {
-                byId.put(def.entityId, def);
-            }
-        }
-        for (String extraId : extraCalendarIds) {
-            if (!excludedCalendarIds.contains(extraId) && !byId.containsKey(extraId)) {
-                byId.put(extraId, new CalendarDef(
-                    extraId,
-                    prettifyEntityId(extraId),
-                    DOT_PALETTE[byId.size() % DOT_PALETTE.length]
-                ));
-            }
-        }
-        return new ArrayList<>(byId.values());
+        return new ArrayList<>(discoveredCalendars);
     }
 
     private void fetchEvents(final long nowMs) {
@@ -255,7 +209,7 @@ final class AgendaController {
         if (snapshotCals.isEmpty()) {
             items = Collections.emptyList();
             todayItems = Collections.emptyList();
-            loaded = true;
+            loaded = discoveryDone;
             error = false;
             publishSnapshot(false);
             return;
@@ -302,6 +256,7 @@ final class AgendaController {
                 parsedLanguage = loc != null ? loc.language() : "";
                 loaded = true;
                 error = false;
+                safeLog("Agenda fetched " + allParsed.size() + " event(s) (" + nextToday.size() + " today)");
                 publishSnapshot(false);
             }
         });
@@ -331,7 +286,7 @@ final class AgendaController {
             for (Object item : (List<?>) evsObj) {
                 if (!(item instanceof Map)) continue;
                 Map<?, ?> ev = (Map<?, ?>) item;
-                String startRaw = ev.get("start") instanceof String ? ((String) ev.get("start")).trim() : "";
+                String startRaw = extractStartValue(ev.get("start"));
                 String summary = ev.get("summary") instanceof String ? ((String) ev.get("summary")).trim() : "";
                 if (summary.isEmpty()) summary = defaultSummary;
 
@@ -452,7 +407,21 @@ final class AgendaController {
         lastPublished = out;
         try {
             host.publishCardData(CARD_DATA_KEY, out);
-        } catch (UnsupportedOperationException | IllegalStateException ignored) {}
+        } catch (UnsupportedOperationException | IllegalStateException | IllegalArgumentException error) {
+            safeLog("Agenda publishCardData failed: " + error.getMessage());
+        }
+    }
+
+    static String extractStartValue(Object rawStart) {
+        if (rawStart instanceof String) return ((String) rawStart).trim();
+        if (rawStart instanceof Map) {
+            Map<?, ?> m = (Map<?, ?>) rawStart;
+            Object dt = m.get("dateTime");
+            if (dt instanceof String && !((String) dt).trim().isEmpty()) return ((String) dt).trim();
+            Object d = m.get("date");
+            if (d instanceof String && !((String) d).trim().isEmpty()) return ((String) d).trim();
+        }
+        return "";
     }
 
     static List<Map<String, Object>> toEventMapList(List<EventItem> source, int limit) {

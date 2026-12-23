@@ -90,6 +90,7 @@
       },
       {
         "type": "repeat",
+        "direction": "column",
         "items": "=visible_events",
         "gap": 8,
         "visible": "=total_count > 0",

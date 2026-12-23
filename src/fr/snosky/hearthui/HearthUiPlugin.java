@@ -107,7 +107,7 @@ public final class HearthUiPlugin implements KioskPlugin {
         String paletteOpt = stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
         voiceSkin.start(host, this.effectiveSettings, this.compactDevice, this.i18n);
         modalOverlay.attach(host, paletteOpt, this.compactDevice, this.i18n);
-        agenda.attach(host, this.effectiveSettings, this.i18n, System.currentTimeMillis());
+        agenda.attach(host, this.i18n, System.currentTimeMillis());
         this.controllersAttached = true;
 
         fetchHaConfig();
@@ -124,7 +124,7 @@ public final class HearthUiPlugin implements KioskPlugin {
 
         voiceSkin.configure(this.effectiveSettings, this.i18n);
         modalOverlay.configure(paletteOpt, this.i18n);
-        agenda.configure(this.effectiveSettings, this.i18n, System.currentTimeMillis());
+        agenda.configure(this.i18n, System.currentTimeMillis());
         if (!haConfigLoaded && !haConfigInFlight && isAutoLanguageSelected()) {
             fetchHaConfig();
         }
@@ -333,7 +333,7 @@ public final class HearthUiPlugin implements KioskPlugin {
             String paletteOpt = stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
             voiceSkin.setI18n(this.i18n);
             modalOverlay.configure(paletteOpt, this.i18n);
-            agenda.configure(this.effectiveSettings, this.i18n, System.currentTimeMillis());
+            agenda.configure(this.i18n, System.currentTimeMillis());
         }
         return true;
     }

@@ -11,8 +11,39 @@ import java.util.Map;
 public final class AgendaControllerTest {
     public static void main(String[] args) {
         testParseResponseIncludesEntityIdAndBuildsMaps();
+        testParseResponseSupportsMapStartAndUnwrappedPayload();
         testToEventMapListRespectsLimit();
         System.out.println("AgendaControllerTest passed");
+    }
+
+    private static void testParseResponseSupportsMapStartAndUnwrappedPayload() {
+        List<AgendaController.CalendarDef> defs = Arrays.asList(
+            new AgendaController.CalendarDef("calendar.home", "Home", "#dca255"),
+            new AgendaController.CalendarDef("calendar.work", "Work", "#45c289")
+        );
+
+        Map<String, Object> allDay = new HashMap<>();
+        allDay.put("start", Collections.<String, Object>singletonMap("date", "2026-12-24"));
+        allDay.put("summary", "Meal plan");
+
+        Map<String, Object> timed = new HashMap<>();
+        timed.put("start", Collections.<String, Object>singletonMap("dateTime", "2026-12-24T18:00:00+01:00"));
+        timed.put("summary", "Dinner");
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("calendar.home", Collections.<String, Object>singletonMap("events", Collections.singletonList(allDay)));
+        payload.put("calendar.work", Collections.<String, Object>singletonMap("events", Collections.singletonList(timed)));
+
+        List<AgendaController.EventItem> parsed = AgendaController.parseResponse(payload, defs, "2026-12-23", null);
+        if (parsed.size() != 2) {
+            throw new AssertionError("Expected 2 events from map start values, got " + parsed.size());
+        }
+        if (parsed.get(0).isToday || parsed.get(1).isToday) {
+            throw new AssertionError("Expected both events to be tomorrow (isToday == false)");
+        }
+        if (!"calendar.home".equals(parsed.get(0).entityId) && !"calendar.work".equals(parsed.get(0).entityId)) {
+            throw new AssertionError("Unexpected entityId: " + parsed.get(0).entityId);
+        }
     }
 
     private static void testParseResponseIncludesEntityIdAndBuildsMaps() {

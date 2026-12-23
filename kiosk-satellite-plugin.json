@@ -2436,22 +2436,6 @@
       "default": true,
       "group": "Voice Assistant (Voice Skin)",
       "description": "Display a subtle badge when Home Assistant tools run during a voice turn."
-    },
-    {
-      "key": "agendaExtraCalendars",
-      "type": "string",
-      "title": "Additional calendar entities",
-      "default": "",
-      "group": "Agenda",
-      "description": "Optional comma-separated calendar.* entity IDs to include in addition to auto-discovered Home Assistant calendars."
-    },
-    {
-      "key": "agendaExcludedCalendars",
-      "type": "string",
-      "title": "Excluded calendar entities",
-      "default": "",
-      "group": "Agenda",
-      "description": "Optional comma-separated calendar.* entity IDs to hide from the Agenda card."
     }
   ]
 }

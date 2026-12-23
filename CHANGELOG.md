@@ -4,6 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## <small>0.6.1 (2026-12-23)</small>
+
+* fix(cards): use string option arrays in button-bar list select fields ([dc4ee85](https://github.com/Snosky/kiosk-hearth-ui/commit/dc4ee85))
+
 ## 0.6.0 (2026-12-23)
 
 * feat(cards): add Hearth UI - Button Bar card with content-sized buttons ([99415ea](https://github.com/Snosky/kiosk-hearth-ui/commit/99415ea))

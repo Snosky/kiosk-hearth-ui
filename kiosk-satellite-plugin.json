@@ -137,14 +137,14 @@
             "key": "step",
             "type": "select",
             "name": "Temperature step",
-            "default": 0.5,
+            "default": "0.5",
             "options": [
               {
-                "value": 0.5,
+                "value": "0.5",
                 "label": "0.5°"
               },
               {
-                "value": 1,
+                "value": "1",
                 "label": "1°"
               }
             ]

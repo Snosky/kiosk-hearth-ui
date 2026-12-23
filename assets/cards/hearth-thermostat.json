@@ -9,7 +9,7 @@
     "tgt_temp": "=entity.attributes.temperature ?? cur_temp ?? 20",
     "min_t": "=entity.attributes.min_temp ?? 5",
     "max_t": "=entity.attributes.max_temp ?? 30",
-    "step_t": "=config.step != null && config.step > 0 ? config.step : 0.5",
+    "step_t": "=config.step == '1' || config.step == 1 ? 1 : 0.5",
     "next_down": "=max(min_t, round((tgt_temp - step_t) * 10) / 10)",
     "next_up": "=min(max_t, round((tgt_temp + step_t) * 10) / 10)",
     "is_heating": "=entity.attributes.hvac_action == 'heating'",

@@ -199,6 +199,12 @@ def _validate_cards(cards: Any) -> None:
                 )
             if s_type == "list":
                 _validate_list_setting(key, s_key, setting)
+            elif s_type == "select":
+                for opt in setting.get("options", []):
+                    if not isinstance(opt, dict) or not isinstance(opt.get("value"), str):
+                        raise ValueError(
+                            f"Card '{key}' select setting '{s_key}' option values must be strings"
+                        )
 
 
 def _validate_list_setting(card_key: str, setting_key: str, setting: dict[str, Any]) -> None:

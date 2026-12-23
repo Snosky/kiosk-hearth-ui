@@ -4,9 +4,9 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.3.2 (2026-12-23)</small>
+## <small>0.3.3 (2026-12-23)</small>
 
-* fix(cards): use repeat/contains/slice in agenda and drop redundant tap route setting ([74b9387](https://github.com/Snosky/kiosk-hearth-ui/commit/74b9387))
+* fix(cards): harden agenda event parsing, retry discovery, and drop global agenda settings ([990cea6](https://github.com/Snosky/kiosk-hearth-ui/commit/990cea6))
 
 ## 0.3.0 (2026-12-23)
 

@@ -4,9 +4,9 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.3.4 (2026-12-23)</small>
+## 0.4.0 (2026-12-23)
 
-* fix(cards): use native getCalendars command instead of get_states for agenda discovery ([2d258f4](https://github.com/Snosky/kiosk-hearth-ui/commit/2d258f4))
+* feat(cards): turn alarm card into standalone inline keypad with toggleable options ([13aa06b](https://github.com/Snosky/kiosk-hearth-ui/commit/13aa06b))
 
 ## 0.3.0 (2026-12-23)
 

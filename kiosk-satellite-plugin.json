@@ -2479,102 +2479,38 @@
                 "type": "select",
                 "title": "Idle color",
                 "options": [
-                  {
-                    "value": "default",
-                    "label": "Default"
-                  },
-                  {
-                    "value": "primary",
-                    "label": "Primary"
-                  },
-                  {
-                    "value": "primary_solid",
-                    "label": "Primary (solid)"
-                  },
-                  {
-                    "value": "success",
-                    "label": "Success"
-                  },
-                  {
-                    "value": "success_solid",
-                    "label": "Success (solid)"
-                  },
-                  {
-                    "value": "warning",
-                    "label": "Warning"
-                  },
-                  {
-                    "value": "danger",
-                    "label": "Danger"
-                  },
-                  {
-                    "value": "danger_solid",
-                    "label": "Danger (solid)"
-                  },
-                  {
-                    "value": "info",
-                    "label": "Info"
-                  },
-                  {
-                    "value": "plum",
-                    "label": "Plum"
-                  },
-                  {
-                    "value": "muted",
-                    "label": "Muted"
-                  }
-                ]
+                  "Default",
+                  "Primary",
+                  "Primary Solid",
+                  "Success",
+                  "Success Solid",
+                  "Warning",
+                  "Danger",
+                  "Danger Solid",
+                  "Info",
+                  "Plum",
+                  "Muted"
+                ],
+                "default": "Default"
               },
               {
                 "key": "active_color",
                 "type": "select",
                 "title": "Active color",
                 "options": [
-                  {
-                    "value": "default",
-                    "label": "Default"
-                  },
-                  {
-                    "value": "primary",
-                    "label": "Primary"
-                  },
-                  {
-                    "value": "primary_solid",
-                    "label": "Primary (solid)"
-                  },
-                  {
-                    "value": "success",
-                    "label": "Success"
-                  },
-                  {
-                    "value": "success_solid",
-                    "label": "Success (solid)"
-                  },
-                  {
-                    "value": "warning",
-                    "label": "Warning"
-                  },
-                  {
-                    "value": "danger",
-                    "label": "Danger"
-                  },
-                  {
-                    "value": "danger_solid",
-                    "label": "Danger (solid)"
-                  },
-                  {
-                    "value": "info",
-                    "label": "Info"
-                  },
-                  {
-                    "value": "plum",
-                    "label": "Plum"
-                  },
-                  {
-                    "value": "muted",
-                    "label": "Muted"
-                  }
-                ]
+                  "Default",
+                  "Primary",
+                  "Primary Solid",
+                  "Success",
+                  "Success Solid",
+                  "Warning",
+                  "Danger",
+                  "Danger Solid",
+                  "Info",
+                  "Plum",
+                  "Muted"
+                ],
+                "default": "Primary Solid"
               },
               {
                 "key": "badge_entity",
@@ -2586,15 +2522,10 @@
                 "type": "select",
                 "title": "Alignment",
                 "options": [
-                  {
-                    "value": "left",
-                    "label": "Left"
-                  },
-                  {
-                    "value": "right",
-                    "label": "Right"
-                  }
-                ]
+                  "Left",
+                  "Right"
+                ],
+                "default": "Left"
               },
               {
                 "key": "navigation_path",

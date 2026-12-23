@@ -13,8 +13,8 @@
     "bar_border": "=surf == 'transparent' ? 'transparent' : skin.border",
     "is_wrap": "=config.layout == 'wrap'",
     "all_btns": "=filter(config.buttons ?? [], b => (b.label != null && b.label != '') || (b.icon != null && b.icon != ''))",
-    "left_btns": "=filter(all_btns, b => b.align != 'right')",
-    "right_btns": "=filter(all_btns, b => b.align == 'right')",
+    "left_btns": "=filter(all_btns, b => lower(b.align ?? '') != 'right')",
+    "right_btns": "=filter(all_btns, b => lower(b.align ?? '') == 'right')",
     "has_left": "=len(left_btns) > 0",
     "has_right": "=len(right_btns) > 0"
   },

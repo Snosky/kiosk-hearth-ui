@@ -232,6 +232,12 @@ def _validate_list_setting(card_key: str, setting_key: str, setting: dict[str, A
             raise ValueError(
                 f"Card '{card_key}' list setting '{setting_key}' field '{f_key}' has unsupported type '{f_type}'"
             )
+        if f_type == "select":
+            opts = field.get("options")
+            if not isinstance(opts, list) or not all(isinstance(o, str) and o.strip() for o in opts):
+                raise ValueError(
+                    f"Card '{card_key}' list setting '{setting_key}' select field '{f_key}' options must be non-empty strings"
+                )
         domains = field.get("domains")
         if domains is not None:
             if not isinstance(domains, list) or not all(isinstance(d, str) and d.strip() for d in domains):

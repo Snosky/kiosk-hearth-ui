@@ -30,6 +30,7 @@ public final class HearthUiPlugin implements KioskPlugin {
 
     static final String CMD_OPEN_DROPDOWN = "openDropdown";
     static final String CMD_OPEN_ALARM_KEYPAD = "openAlarmKeypad";
+    static final String CMD_ALARM_KEYPAD_ACTION = "alarmKeypadAction";
     static final String CMD_OPEN_CLIMATE = "openClimate";
     static final String CMD_CLOSE_MODAL = "closeModal";
     static final String CMD_REFRESH_AGENDA = "refreshAgenda";
@@ -37,6 +38,7 @@ public final class HearthUiPlugin implements KioskPlugin {
     private final VoiceSkinController voiceSkin = new VoiceSkinController();
     private final ModalOverlayController modalOverlay = new ModalOverlayController();
     private final AgendaController agenda = new AgendaController();
+    private final AlarmKeypadStateController alarmKeypad = new AlarmKeypadStateController();
 
     private PluginHost host;
     private Map<String, Object> rawSettings = new HashMap<>();
@@ -111,6 +113,7 @@ public final class HearthUiPlugin implements KioskPlugin {
         String paletteOpt = stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
         voiceSkin.start(host, this.effectiveSettings, this.compactDevice, this.i18n);
         modalOverlay.attach(host, paletteOpt, this.compactDevice, this.i18n);
+        alarmKeypad.attach(host, this.i18n);
         agenda.attach(host, this.i18n, System.currentTimeMillis());
         this.controllersAttached = true;
 
@@ -128,6 +131,7 @@ public final class HearthUiPlugin implements KioskPlugin {
 
         voiceSkin.configure(this.effectiveSettings, this.i18n);
         modalOverlay.configure(paletteOpt, this.i18n);
+        alarmKeypad.configure(this.i18n);
         agenda.configure(this.i18n, System.currentTimeMillis());
         if (!haConfigLoaded && !haConfigInFlight && isAutoLanguageSelected()) {
             fetchHaConfig();
@@ -145,6 +149,11 @@ public final class HearthUiPlugin implements KioskPlugin {
             String pauseEntity = commandArg(arguments, 1, "_");
             String openingsEntity = commandArg(arguments, 2, "_");
             modalOverlay.openAlarmKeypad(alarmEntity, pauseEntity, openingsEntity);
+        } else if (CMD_ALARM_KEYPAD_ACTION.equals(command)) {
+            String entityId = commandArg(arguments, 0, "");
+            String action = commandArg(arguments, 1, "");
+            String value = commandArg(arguments, 2, "");
+            alarmKeypad.handleAction(entityId, action, value, System.currentTimeMillis());
         } else if (CMD_OPEN_CLIMATE.equals(command)) {
             String climateEntity = commandArg(arguments, 0, "");
             String windowEntity = commandArg(arguments, 1, "_");
@@ -207,6 +216,7 @@ public final class HearthUiPlugin implements KioskPlugin {
             tickerThread = null;
         }
         modalOverlay.close();
+        alarmKeypad.detach();
         agenda.detach();
         voiceSkin.stop();
         lastPublishedClock = null;
@@ -264,6 +274,9 @@ public final class HearthUiPlugin implements KioskPlugin {
                     if (host == null) break;
                     if (modalOverlay.hasActiveModal()) {
                         modalOverlay.tick(now);
+                    }
+                    if (alarmKeypad.hasActiveBuffer()) {
+                        alarmKeypad.tick(now);
                     }
                     if (clockCardShown) {
                         publishClockData(false);

@@ -117,6 +117,7 @@ def run_java_tests(requested_platform: str | None) -> None:
         "fr.snosky.hearthui.DeviceSettingsResolverTest",
         "fr.snosky.hearthui.ModalOverlayControllerTest",
         "fr.snosky.hearthui.AgendaControllerTest",
+        "fr.snosky.hearthui.AlarmKeypadStateControllerTest",
     ]
     with tempfile.TemporaryDirectory(prefix="hearth-ui-test-") as directory:
         subprocess.run(

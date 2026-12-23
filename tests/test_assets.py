@@ -61,6 +61,11 @@ class AssetsTest(unittest.TestCase):
         raw = json.dumps(tpl)
         self.assertIn('"items": "=open_names"', raw)
         self.assertIn('"more": "=\'+\' + rest"', raw)
+        self.assertIn("alarmKeypadAction", raw)
+        self.assertIn("config.show_header", raw)
+        self.assertIn("config.show_arm_modes", raw)
+        self.assertIn("config.show_pause", raw)
+        self.assertIn("config.show_openings", raw)
 
     def test_clock_weather_supports_show_seconds(self) -> None:
         raw = (ROOT / "assets" / "cards" / "hearth-clock-weather.json").read_text(encoding="utf-8")

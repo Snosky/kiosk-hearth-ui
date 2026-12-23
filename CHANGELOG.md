@@ -4,6 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## 0.8.0 (2026-12-23)
+
+* feat(cards): add media-player card with touch volume slider ([8e7ac7e](https://github.com/Snosky/kiosk-hearth-ui/commit/8e7ac7e))
+
 ## 0.7.0 (2026-12-23)
 
 * refactor!: simplify plugin settings and use native voice.match ([7e2a382](https://github.com/Snosky/kiosk-hearth-ui/commit/7e2a382))

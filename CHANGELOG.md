@@ -4,9 +4,9 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.6.2 (2026-12-23)</small>
+## <small>0.6.3 (2026-12-23)</small>
 
-* feat(cards): add tap_action, native dashboard picker, and service_data to button-bar ([775fc25](https://github.com/Snosky/kiosk-hearth-ui/commit/775fc25))
+* feat(cards): add justify (space-between) distribution option to button-bar ([8148ea0](https://github.com/Snosky/kiosk-hearth-ui/commit/8148ea0))
 
 ## 0.6.0 (2026-12-23)
 

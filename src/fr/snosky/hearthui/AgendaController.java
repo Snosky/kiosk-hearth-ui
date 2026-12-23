@@ -159,44 +159,79 @@ final class AgendaController {
         } catch (Throwable ignored) {}
     }
 
+    synchronized void onCalendarsStateEvent(Map<String, Object> payload, long nowMs) {
+        if (host == null) return;
+        List<CalendarDef> found = parseCalendarsResponse(payload);
+        if (found.isEmpty() && discoveryDone && discoveredCalendars.isEmpty()) return;
+        discoveredCalendars = found;
+        discoveryDone = true;
+        lastFetchMs = nowMs;
+        fetchEvents(nowMs);
+    }
+
     private void discoverAndFetch(final long nowMs) {
         PluginHost h = this.host;
         if (h == null) return;
         try {
-            h.haCall(Collections.<String, Object>singletonMap("type", "get_states"), (ok, data, err) -> {
+            h.executeCommand("getCalendars", Collections.<String, Object>emptyMap(), (ok, data, err) -> {
                 synchronized (AgendaController.this) {
                     if (host == null) return;
-                    if (ok && data instanceof List) {
-                        List<CalendarDef> found = new ArrayList<>();
-                        for (Object item : (List<?>) data) {
-                            if (!(item instanceof Map)) continue;
-                            Map<?, ?> st = (Map<?, ?>) item;
-                            Object eidObj = st.get("entity_id");
-                            if (!(eidObj instanceof String)) continue;
-                            String eid = ((String) eidObj).trim();
-                            if (!eid.startsWith("calendar.")) continue;
-                            String label = prettifyEntityId(eid);
-                            if (st.get("attributes") instanceof Map) {
-                                Object fn = ((Map<?, ?>) st.get("attributes")).get("friendly_name");
-                                if (fn instanceof String && !((String) fn).trim().isEmpty()) {
-                                    label = ((String) fn).trim();
-                                }
-                            }
-                            found.add(new CalendarDef(eid, label, DOT_PALETTE[found.size() % DOT_PALETTE.length]));
-                        }
+                    if (ok && data != null) {
+                        List<CalendarDef> found = parseCalendarsResponse(data);
                         discoveredCalendars = found;
                         discoveryDone = true;
-                        safeLog("Agenda discovered " + found.size() + " calendar(s)");
+                        safeLog("Agenda discovered " + found.size() + " calendar(s) via getCalendars");
                     } else {
-                        safeLog("Agenda get_states failed: " + err);
+                        safeLog("Agenda getCalendars failed: " + err);
                     }
                     fetchEvents(nowMs);
                 }
             });
         } catch (UnsupportedOperationException | IllegalStateException error) {
-            safeLog("Agenda get_states unavailable: " + error.getMessage());
+            safeLog("Agenda getCalendars unavailable: " + error.getMessage());
             fetchEvents(nowMs);
         }
+    }
+
+    static List<CalendarDef> parseCalendarsResponse(Object rawData) {
+        List<?> rawList = null;
+        if (rawData instanceof List) {
+            rawList = (List<?>) rawData;
+        } else if (rawData instanceof Map) {
+            Object nested = ((Map<?, ?>) rawData).get("calendars");
+            if (nested instanceof List) {
+                rawList = (List<?>) nested;
+            }
+        }
+        if (rawList == null) return Collections.emptyList();
+
+        List<CalendarDef> found = new ArrayList<>();
+        for (Object item : rawList) {
+            if (!(item instanceof Map)) continue;
+            Map<?, ?> entry = (Map<?, ?>) item;
+            Object eidObj = entry.get("entity");
+            if (!(eidObj instanceof String)) eidObj = entry.get("entity_id");
+            if (!(eidObj instanceof String)) continue;
+            String eid = ((String) eidObj).trim();
+            if (!eid.startsWith("calendar.")) continue;
+
+            String label = prettifyEntityId(eid);
+            Object nameObj = entry.get("name");
+            if (nameObj instanceof String && !((String) nameObj).trim().isEmpty()) {
+                label = ((String) nameObj).trim();
+            }
+
+            String color = DOT_PALETTE[found.size() % DOT_PALETTE.length];
+            Object colorObj = entry.get("color");
+            if (colorObj instanceof String) {
+                String c = ((String) colorObj).trim();
+                if (c.startsWith("#") && (c.length() == 7 || c.length() == 9)) {
+                    color = c;
+                }
+            }
+            found.add(new CalendarDef(eid, label, color));
+        }
+        return found;
     }
 
     private List<CalendarDef> effectiveCalendars() {

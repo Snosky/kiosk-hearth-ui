@@ -10,10 +10,40 @@ import java.util.Map;
 /** Unit tests for {@link AgendaController} per-card calendar event export. */
 public final class AgendaControllerTest {
     public static void main(String[] args) {
+        testParseCalendarsResponseReadsEntityNameAndColor();
         testParseResponseIncludesEntityIdAndBuildsMaps();
         testParseResponseSupportsMapStartAndUnwrappedPayload();
         testToEventMapListRespectsLimit();
         System.out.println("AgendaControllerTest passed");
+    }
+
+    private static void testParseCalendarsResponseReadsEntityNameAndColor() {
+        Map<String, Object> cal1 = new HashMap<>();
+        cal1.put("entity", "calendar.home");
+        cal1.put("name", "Maison");
+        cal1.put("color", "#45c289");
+
+        Map<String, Object> cal2 = new HashMap<>();
+        cal2.put("entity_id", "calendar.work");
+        cal2.put("name", "Travail");
+
+        Map<String, Object> payload = Collections.<String, Object>singletonMap(
+            "calendars",
+            Arrays.asList(cal1, cal2)
+        );
+        List<AgendaController.CalendarDef> parsed = AgendaController.parseCalendarsResponse(payload);
+        if (parsed.size() != 2) {
+            throw new AssertionError("Expected 2 calendars, got " + parsed.size());
+        }
+        if (!"calendar.home".equals(parsed.get(0).entityId)
+            || !"Maison".equals(parsed.get(0).label)
+            || !"#45c289".equals(parsed.get(0).dotColor)) {
+            throw new AssertionError("Unexpected first calendar: " + parsed.get(0).entityId);
+        }
+        if (!"calendar.work".equals(parsed.get(1).entityId)
+            || !"Travail".equals(parsed.get(1).label)) {
+            throw new AssertionError("Unexpected second calendar: " + parsed.get(1).entityId);
+        }
     }
 
     private static void testParseResponseSupportsMapStartAndUnwrappedPayload() {

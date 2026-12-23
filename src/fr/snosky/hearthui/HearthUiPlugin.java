@@ -85,6 +85,10 @@ public final class HearthUiPlugin implements KioskPlugin {
             host.subscribe("dashboard.cards");
         } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException ignored) {}
 
+        try {
+            host.subscribe("calendars.state");
+        } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException ignored) {}
+
         final int startGen = this.sessionGeneration;
         try {
             host.executeCommand("getDeviceInfo", Collections.<String, Object>emptyMap(), (ok, data, error) -> {
@@ -170,6 +174,10 @@ public final class HearthUiPlugin implements KioskPlugin {
         }
         if ("ks.dashboard.cards".equals(event)) {
             updateCardState(data);
+            return;
+        }
+        if ("ks.calendars.state".equals(event)) {
+            agenda.onCalendarsStateEvent(data, System.currentTimeMillis());
             return;
         }
         if ("overlay.closed".equals(event)) {

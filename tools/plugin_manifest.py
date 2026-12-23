@@ -50,6 +50,7 @@ ALLOWED_LIST_FIELD_TYPES = {
 }
 MAX_CARDS = 16
 MAX_CARD_SETTINGS = 24
+MAX_CARD_DESCRIPTION_CHARS = 120
 MAX_LIST_ITEMS = 32
 MAX_MANIFEST_BYTES = 32 * 1024
 DISPLAY_NAME_PREFIX = "Hearth UI - "
@@ -161,6 +162,14 @@ def _validate_cards(cards: Any) -> None:
                 raise ValueError(f"Card '{key}' must define a non-empty '{field}'")
         if not card["name"].startswith(DISPLAY_NAME_PREFIX):
             raise ValueError(f"Card '{key}' name must start with '{DISPLAY_NAME_PREFIX}'")
+
+        description = card.get("description")
+        if description is not None:
+            if not isinstance(description, str) or len(description) > MAX_CARD_DESCRIPTION_CHARS:
+                raise ValueError(
+                    f"Card '{key}' description must be a string of at most "
+                    f"{MAX_CARD_DESCRIPTION_CHARS} characters"
+                )
 
         popup = card.get("popup")
         if popup is not None:

@@ -217,6 +217,12 @@ class ManifestTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "limit of 24"):
             validate_manifest_data(data)
 
+    def test_rejects_card_description_exceeding_120_chars(self) -> None:
+        data = self._valid_manifest()
+        data["dashboard"]["cards"][0]["description"] = "x" * 121
+        with self.assertRaisesRegex(ValueError, "120 characters"):
+            validate_manifest_data(data)
+
     def test_rejects_manifest_exceeding_32kb_limit(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "kiosk-satellite-plugin.json"

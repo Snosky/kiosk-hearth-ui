@@ -376,7 +376,7 @@
       {
         "key": "agenda",
         "name": "Hearth UI - Agenda",
-        "description": "Merged Today & Tomorrow calendar view (auto-discovers Home Assistant calendars with optional per-card calendar filter) and color dots.",
+        "description": "Today & Tomorrow calendar view with per-card calendar filter and color dots.",
         "icon": "mdi:calendar",
         "group": "information",
         "template": "cards/hearth-agenda.json",

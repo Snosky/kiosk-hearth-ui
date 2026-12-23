@@ -4,6 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## <small>0.5.1 (2026-12-23)</small>
+
+* fix(cards): use string values for thermostat step select options ([3f53512](https://github.com/Snosky/kiosk-hearth-ui/commit/3f53512))
+
 ## 0.5.0 (2026-12-23)
 
 * feat(cards): turn thermostat into standalone inline temperature control card ([0bdf7b6](https://github.com/Snosky/kiosk-hearth-ui/commit/0bdf7b6))

@@ -14,10 +14,8 @@ import me.jxl.kiosk.plugins.OverlayFactory;
 import me.jxl.kiosk.plugins.OverlaySpec;
 import me.jxl.kiosk.plugins.PluginHost;
 
-/** Unit and integration tests for the Hearth UI Voice Skin (SDK 1 voice.skin + voice.text). */
+/** Unit and integration tests for the Hearth UI Voice Skin (SDK 1 voice.skin + voice.text + voice.match). */
 public final class VoiceSkinControllerTest {
-    private static final String SPEAKER_ENTITY = "sensor.bedroom_kiosk_speaker";
-    private static final String SPEAKER_ENTITY_2 = "sensor.living_room_kiosk_speaker";
 
     private static final class VoiceHost implements PluginHost {
         final Set<String> subscriptions = new HashSet<>();
@@ -126,11 +124,7 @@ public final class VoiceSkinControllerTest {
     private static void testLazySubscriptionAndOverlayModes() {
         VoiceHost host = new VoiceHost();
         VoiceSkinController ctrl = new VoiceSkinController();
-        Map<String, Object> settings = map(
-            "voicePalette", HearthPalette.OPT_NOCTURNAL_PLUM,
-            "voiceMatchEntity", SPEAKER_ENTITY,
-            "voiceShowTools", true
-        );
+        Map<String, Object> settings = map("voiceShowTools", true);
 
         ctrl.start(host, settings, false);
 
@@ -147,12 +141,15 @@ public final class VoiceSkinControllerTest {
         ctrl.onEvent("ks.voice.overlay", map("overlay", "docked"));
         assert host.overlays.isEmpty() && ctrl.drawnMode() == null;
 
-        // Selected -> subscribes to turn events + speaker entity, draws docked overlay onTop & non-touchable
+        // Selected -> subscribes to turn events (including native voice.match), never ha.entity.*, draws docked overlay
         ctrl.onEvent("ks.voice.skin", map("selected", true));
         assert host.subscriptions.containsAll(Arrays.asList(VoiceSkinController.TURN_EVENTS));
-        assert host.subscriptions.contains("ha.entity." + SPEAKER_ENTITY);
+        for (String sub : host.subscriptions) {
+            assert !sub.startsWith("ha.entity.") : "Unexpected HA entity subscription: " + sub;
+        }
         assert host.commands.containsKey("getVoiceAppearance");
         assert host.commands.containsKey("getVoiceText");
+        assert host.commands.containsKey("getVoiceMatch");
 
         OverlaySpec docked = host.overlays.get(VoiceSkinController.OVERLAY_KEY);
         assert docked != null && docked.onTop() && !docked.touchable();
@@ -169,7 +166,7 @@ public final class VoiceSkinControllerTest {
         assert !host.overlays.containsKey(VoiceSkinController.OVERLAY_KEY);
         assert ctrl.drawnMode() == null;
 
-        // Deselect mid-turn -> hides overlay and releases all turn + speaker subscriptions
+        // Deselect mid-turn -> hides overlay and releases all turn subscriptions
         ctrl.onEvent("ks.voice.overlay", map("overlay", "docked"));
         assert "docked".equals(ctrl.drawnMode());
         ctrl.onEvent("ks.voice.skin", map("selected", false));
@@ -182,11 +179,7 @@ public final class VoiceSkinControllerTest {
     private static void testAppearanceTextAndVoiceMatch() {
         VoiceHost host = new VoiceHost();
         VoiceSkinController ctrl = new VoiceSkinController();
-        Map<String, Object> settings = map(
-            "voicePalette", HearthPalette.OPT_BRONZE_ESPRESSO,
-            "voiceMatchEntity", SPEAKER_ENTITY,
-            "voiceShowTools", true
-        );
+        Map<String, Object> settings = map("voiceShowTools", true);
 
         ctrl.start(host, settings, true);
         ctrl.onEvent("ks.voice.skin", map("selected", true));
@@ -202,7 +195,7 @@ public final class VoiceSkinControllerTest {
             "announcement", false
         ));
 
-        ctrl.onEvent("ks.ha.entity." + SPEAKER_ENTITY, map("status", "available", "state", "Alex"));
+        ctrl.onEvent("ks.voice.match", map("enabled", true, "show", true, "state", "matching", "speaker", "Alex"));
         VoiceSkinState st = ctrl.snapshotState();
         assert "listening".equals(st.voiceState);
         assert "Play music in the living room".equals(st.command);
@@ -210,22 +203,29 @@ public final class VoiceSkinControllerTest {
         assert "media_player.play_media".equals(st.latestTool);
         assert st.streaming && !st.announcement;
         assert "Alex".equals(st.speakerName);
+        assert HearthPalette.OPT_FOLLOW_KS.equals(st.paletteOption);
         assert "dark".equals(st.appearanceTheme);
         assert Float.valueOf(0.5f).equals(st.backdropOpacity);
         assert Float.compare(1.25f, st.textScale) == 0;
         assert st.reactive;
 
-        // Unknown / disconnected clears speaker badge
-        ctrl.onEvent("ks.ha.entity." + SPEAKER_ENTITY, map("status", "available", "state", "unknown"));
-        assert "".equals(ctrl.snapshotState().speakerName);
-        ctrl.onEvent("ks.ha.entity." + SPEAKER_ENTITY, map("status", "disconnected", "state", "Alex"));
+        // Kiosk "Show who is talking" disabled hides speaker badge
+        ctrl.onEvent("ks.voice.match", map("enabled", true, "show", false, "state", "matching", "speaker", "Alex"));
         assert "".equals(ctrl.snapshotState().speakerName);
 
-        // Changing speaker entity via configure swaps HA subscription cleanly
-        settings.put("voiceMatchEntity", SPEAKER_ENTITY_2);
-        ctrl.configure(settings);
-        assert !host.subscriptions.contains("ha.entity." + SPEAKER_ENTITY);
-        assert host.subscriptions.contains("ha.entity." + SPEAKER_ENTITY_2);
+        // Disabled Voice Match or unknown speaker clears badge
+        ctrl.onEvent("ks.voice.match", map("enabled", false, "show", true, "state", "none", "speaker", "Alex"));
+        assert "".equals(ctrl.snapshotState().speakerName);
+        ctrl.onEvent("ks.voice.match", map("enabled", true, "show", true, "state", "none", "speaker", "unknown"));
+        assert "".equals(ctrl.snapshotState().speakerName);
+
+        // Initial getVoiceMatch response populates speaker
+        host.commands.get("getVoiceMatch").onResult(
+            true,
+            map("enabled", true, "show", true, "state", "matching", "speaker", "Jordan"),
+            null
+        );
+        assert "Jordan".equals(ctrl.snapshotState().speakerName);
 
         ctrl.stop();
     }
@@ -268,10 +268,11 @@ public final class VoiceSkinControllerTest {
         // End-to-end through HearthUiPlugin
         VoiceHost host = new VoiceHost();
         HearthUiPlugin plugin = new HearthUiPlugin();
-        plugin.start(host, map("voicePalette", HearthPalette.OPT_WARM_STONE));
+        plugin.start(host, Collections.emptyMap());
         plugin.onEvent("ks.voice.skin", map("selected", true));
         plugin.onEvent("ks.voice.overlay", map("overlay", "docked"));
         assert "docked".equals(plugin.voiceSkinDrawnMode());
+        assert HearthPalette.OPT_FOLLOW_KS.equals(plugin.currentVoiceSkinState().paletteOption);
         plugin.stop();
         assert host.overlays.isEmpty();
     }

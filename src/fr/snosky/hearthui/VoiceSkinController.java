@@ -19,7 +19,7 @@ import me.jxl.kiosk.plugins.PluginHost;
  *
  * <p>Zero-overhead when not picked: subscribes only to {@code voice.skin} until the user selects
  * Hearth UI for Assistant 1 or Assistant 2. Once selected, follows turn overlay, state, level,
- * conversation text, appearance settings, and the optional Voice Match speaker sensor.
+ * conversation text, appearance settings, and native Voice Match speaker recognition.
  */
 final class VoiceSkinController {
     static final String OVERLAY_KEY = "voice_skin";
@@ -28,7 +28,8 @@ final class VoiceSkinController {
         "voice.state",
         "voice.level",
         "voice.text",
-        "voice.appearance"
+        "voice.appearance",
+        "voice.match"
     };
 
     private PluginHost host;
@@ -55,9 +56,7 @@ final class VoiceSkinController {
     private float textScale = 1.0f;
     private boolean reactive = true;
 
-    private String paletteOption = HearthPalette.OPT_WALNUT_HONEY;
-    private String voiceMatchEntity = "";
-    private String subscribedSpeakerEntity = "";
+    private final String paletteOption = HearthPalette.OPT_FOLLOW_KS;
     private String speakerName = "";
     private boolean showTools = true;
 
@@ -90,7 +89,6 @@ final class VoiceSkinController {
         this.backdropOpacity = null;
         this.textScale = 1.0f;
         this.reactive = true;
-        this.subscribedSpeakerEntity = "";
         this.speakerName = "";
         this.activeView = null;
         this.cachedTypeface = null;
@@ -136,7 +134,6 @@ final class VoiceSkinController {
             this.i18n = nextI18n;
         }
         applySettings(settings);
-        syncSpeakerSubscription();
         pushI18nAndStateToView();
     }
 
@@ -201,8 +198,8 @@ final class VoiceSkinController {
             pushStateToView();
             return true;
         }
-        if (!subscribedSpeakerEntity.isEmpty() && ("ks.ha.entity." + subscribedSpeakerEntity).equals(event)) {
-            applySpeakerEntityPayload(data);
+        if ("ks.voice.match".equals(event)) {
+            applyVoiceMatch(data);
             pushStateToView();
             return true;
         }
@@ -235,7 +232,6 @@ final class VoiceSkinController {
         latestTool = "";
         streaming = false;
         announcement = false;
-        subscribedSpeakerEntity = "";
         speakerName = "";
     }
 
@@ -263,18 +259,6 @@ final class VoiceSkinController {
 
     private void applySettings(Map<String, Object> settings) {
         if (settings == null) return;
-        Object pal = settings.get("voicePalette");
-        if (pal instanceof String && HearthPalette.isValidOption((String) pal)) {
-            paletteOption = (String) pal;
-        }
-        Object ent = settings.get("voiceMatchEntity");
-        String nextEntity = ent instanceof String ? ((String) ent).trim() : "";
-        if (!nextEntity.equals(voiceMatchEntity)) {
-            voiceMatchEntity = nextEntity;
-            if (voiceMatchEntity.isEmpty()) {
-                speakerName = "";
-            }
-        }
         Object tools = settings.get("voiceShowTools");
         if (tools instanceof Boolean) {
             showTools = (Boolean) tools;
@@ -310,6 +294,14 @@ final class VoiceSkinController {
                             }
                         }
                     });
+                    host.executeCommand("getVoiceMatch", Collections.<String, Object>emptyMap(), (ok, data, error) -> {
+                        synchronized (VoiceSkinController.this) {
+                            if (currentGen == generation && host != null && ok && data instanceof Map) {
+                                applyVoiceMatch((Map<?, ?>) data);
+                                pushStateToView();
+                            }
+                        }
+                    });
                 } catch (UnsupportedOperationException | IllegalStateException ignored) {}
             } else {
                 level = 0f;
@@ -319,30 +311,7 @@ final class VoiceSkinController {
                 streaming = false;
                 announcement = false;
                 voiceState = "idle";
-            }
-        }
-        syncSpeakerSubscription();
-    }
-
-    private void syncSpeakerSubscription() {
-        if (host == null) return;
-        String target = (following && isValidEntityId(voiceMatchEntity)) ? voiceMatchEntity : "";
-        if (target.equals(subscribedSpeakerEntity)) return;
-
-        if (!subscribedSpeakerEntity.isEmpty()) {
-            try {
-                host.unsubscribe("ha.entity." + subscribedSpeakerEntity);
-            } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException ignored) {}
-            subscribedSpeakerEntity = "";
-            speakerName = "";
-        }
-
-        if (!target.isEmpty()) {
-            try {
-                host.subscribe("ha.entity." + target);
-                subscribedSpeakerEntity = target;
-            } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException ignored) {
-                subscribedSpeakerEntity = "";
+                speakerName = "";
             }
         }
     }
@@ -436,18 +405,21 @@ final class VoiceSkinController {
         }
     }
 
-    private void applySpeakerEntityPayload(Map<?, ?> payload) {
-        Object status = payload.get("status");
-        if (status instanceof String && !"available".equals(status)) {
+    private void applyVoiceMatch(Map<?, ?> payload) {
+        if (payload == null) {
             speakerName = "";
             return;
         }
-        Object rawState = payload.get("state");
-        if (!(rawState instanceof String)) {
+        if (Boolean.FALSE.equals(payload.get("enabled")) || Boolean.FALSE.equals(payload.get("show"))) {
             speakerName = "";
             return;
         }
-        String candidate = ((String) rawState).trim();
+        Object rawSpeaker = payload.get("speaker");
+        if (!(rawSpeaker instanceof String)) {
+            speakerName = "";
+            return;
+        }
+        String candidate = ((String) rawSpeaker).trim();
         String lower = candidate.toLowerCase(Locale.ROOT);
         if (candidate.isEmpty() || "unknown".equals(lower) || "unavailable".equals(lower) || "none".equals(lower)) {
             speakerName = "";

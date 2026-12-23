@@ -19,7 +19,8 @@
     "host.read",
     "ha",
     "voice.skin",
-    "voice.text"
+    "voice.text",
+    "voice.match"
   ],
   "commands": [
     {
@@ -2581,45 +2582,6 @@
       ],
       "group": "General",
       "description": "Display language for Hearth UI cards, clock date, modals, and Voice Skin. Auto follows Kiosk Satellite / device locale and Home Assistant language."
-    },
-    {
-      "key": "voicePalette",
-      "type": "select",
-      "title": "Voice Skin palette",
-      "default": "Walnut & Honey",
-      "options": [
-        "Walnut & Honey",
-        "Nocturnal Plum",
-        "Bronze & Espresso",
-        "Warm Stone",
-        "Follow Kiosk Satellite theme"
-      ],
-      "group": "Voice Assistant (Voice Skin)",
-      "description": "Warm palette applied to the organic Voice Skin pill and transcription card."
-    },
-    {
-      "key": "voicePaletteOverrides",
-      "type": "string",
-      "title": "Voice Skin palette per device",
-      "default": "",
-      "group": "Voice Assistant (Voice Skin)",
-      "description": "Optional fleet-sync overrides as device=palette pairs separated by commas or new lines (e.g. Salon=Nocturnal Plum, Bedroom=follow-ks)."
-    },
-    {
-      "key": "voiceMatchEntity",
-      "type": "entity",
-      "title": "Voice Match speaker sensor",
-      "default": "",
-      "group": "Voice Assistant (Voice Skin)",
-      "description": "Optional sensor.* entity exposing the recognized speaker name. Supports {device} placeholder (e.g. sensor.{device}_speaker) for fleet sync."
-    },
-    {
-      "key": "voiceMatchOverrides",
-      "type": "string",
-      "title": "Voice Match speaker sensor per device",
-      "default": "",
-      "group": "Voice Assistant (Voice Skin)",
-      "description": "Optional fleet-sync overrides as device=entity_id pairs separated by commas or new lines (e.g. Salon=sensor.salon_speaker, Kitchen=none)."
     },
     {
       "key": "voiceShowTools",

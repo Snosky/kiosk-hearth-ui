@@ -21,6 +21,7 @@ ALLOWED_CAPABILITIES = {
     "ha",
     "voice.skin",
     "voice.text",
+    "voice.match",
     "screensaver",
     "player",
 }

@@ -43,7 +43,6 @@ public final class HearthUiPlugin implements KioskPlugin {
 
     private PluginHost host;
     private Map<String, Object> rawSettings = new HashMap<>();
-    private Map<String, Object> effectiveSettings = new HashMap<>();
     private Map<?, ?> deviceInfo = Collections.emptyMap();
     private HearthI18n i18n;
     private String haLanguage = "";
@@ -66,7 +65,6 @@ public final class HearthUiPlugin implements KioskPlugin {
         this.sessionGeneration++;
         this.rawSettings = settings == null ? new HashMap<>() : new HashMap<>(settings);
         this.deviceInfo = Collections.emptyMap();
-        this.effectiveSettings = DeviceSettingsResolver.resolveEffectiveSettings(this.rawSettings, this.deviceInfo);
         this.haLanguage = "";
         this.haConfigLoaded = false;
         this.haConfigInFlight = false;
@@ -111,9 +109,8 @@ public final class HearthUiPlugin implements KioskPlugin {
             });
         } catch (UnsupportedOperationException | IllegalStateException ignored) {}
 
-        String paletteOpt = stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
-        voiceSkin.start(host, this.effectiveSettings, this.compactDevice, this.i18n);
-        modalOverlay.attach(host, paletteOpt, this.compactDevice, this.i18n);
+        voiceSkin.start(host, this.rawSettings, this.compactDevice, this.i18n);
+        modalOverlay.attach(host, HearthPalette.OPT_FOLLOW_KS, this.compactDevice, this.i18n);
         alarmKeypad.attach(host, this.i18n);
         agenda.attach(host, this.i18n, System.currentTimeMillis());
         this.controllersAttached = true;
@@ -126,12 +123,10 @@ public final class HearthUiPlugin implements KioskPlugin {
     public synchronized void configure(Map<String, Object> settings) {
         if (host == null) return;
         this.rawSettings = settings == null ? new HashMap<>() : new HashMap<>(settings);
-        this.effectiveSettings = DeviceSettingsResolver.resolveEffectiveSettings(this.rawSettings, this.deviceInfo);
         applyLanguageIfNeeded(true, false);
-        String paletteOpt = stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
 
-        voiceSkin.configure(this.effectiveSettings, this.i18n);
-        modalOverlay.configure(paletteOpt, this.i18n);
+        voiceSkin.configure(this.rawSettings, this.i18n);
+        modalOverlay.configure(HearthPalette.OPT_FOLLOW_KS, this.i18n);
         alarmKeypad.configure(this.i18n);
         agenda.configure(this.i18n, System.currentTimeMillis());
         if (!haConfigLoaded && !haConfigInFlight && isAutoLanguageSelected()) {
@@ -262,7 +257,7 @@ public final class HearthUiPlugin implements KioskPlugin {
             String entityId = event.substring("ks.ha.entity.".length());
             modalOverlay.onEntityEvent(entityId, data);
         }
-        if (event.startsWith("ks.voice.") || event.startsWith("ks.ha.entity.")) {
+        if (event.startsWith("ks.voice.")) {
             voiceSkin.onEvent(event, data);
         }
     }
@@ -284,7 +279,6 @@ public final class HearthUiPlugin implements KioskPlugin {
         cardStateSupported = false;
         clockCardShown = true;
         deviceInfo = Collections.emptyMap();
-        effectiveSettings = new HashMap<>();
         haLanguage = "";
         haConfigLoaded = false;
         haConfigInFlight = false;
@@ -362,7 +356,7 @@ public final class HearthUiPlugin implements KioskPlugin {
     }
 
     private boolean isAutoLanguageSelected() {
-        String langSetting = stringSetting(this.effectiveSettings, "language", HearthI18n.OPT_AUTO);
+        String langSetting = stringSetting(this.rawSettings, "language", HearthI18n.OPT_AUTO);
         return HearthI18n.normalizeLanguageCode(langSetting).isEmpty();
     }
 
@@ -396,7 +390,7 @@ public final class HearthUiPlugin implements KioskPlugin {
 
     private boolean applyLanguageIfNeeded(boolean force, boolean notifyControllers) {
         if (host == null) return false;
-        String langSetting = stringSetting(this.effectiveSettings, "language", HearthI18n.OPT_AUTO);
+        String langSetting = stringSetting(this.rawSettings, "language", HearthI18n.OPT_AUTO);
         Locale deviceLocale = HearthI18n.defaultDisplayLocale();
         String nextLang = HearthI18n.resolveLanguage(langSetting, this.deviceInfo, this.haLanguage, deviceLocale);
         Locale nextLocale = HearthI18n.localeForLanguage(nextLang, deviceLocale);
@@ -412,9 +406,8 @@ public final class HearthUiPlugin implements KioskPlugin {
         publishClockData(true);
 
         if (notifyControllers && controllersAttached) {
-            String paletteOpt = stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
             voiceSkin.setI18n(this.i18n);
-            modalOverlay.configure(paletteOpt, this.i18n);
+            modalOverlay.configure(HearthPalette.OPT_FOLLOW_KS, this.i18n);
             agenda.configure(this.i18n, System.currentTimeMillis());
         }
         return true;
@@ -505,15 +498,6 @@ public final class HearthUiPlugin implements KioskPlugin {
             modalOverlay.setCompactDevice(detected);
         }
         applyLanguageIfNeeded(false, true);
-        Map<String, Object> nextEffective = DeviceSettingsResolver.resolveEffectiveSettings(this.rawSettings, this.deviceInfo);
-        if (!nextEffective.equals(this.effectiveSettings)) {
-            this.effectiveSettings = nextEffective;
-            voiceSkin.configure(this.effectiveSettings, this.i18n);
-            modalOverlay.configure(
-                stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY),
-                this.i18n
-            );
-        }
     }
 
     private static boolean detectSmallOrLowRam(Map<?, ?> info) {

@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import me.jxl.kiosk.plugins.OverlayFactory;
@@ -21,7 +22,9 @@ public final class VoiceSkinControllerTest {
     private static final class VoiceHost implements PluginHost {
         final Set<String> subscriptions = new HashSet<>();
         final Map<String, CommandCallback> commands = new HashMap<>();
+        final Map<String, CommandCallback> haCalls = new HashMap<>();
         final Map<String, OverlaySpec> overlays = new HashMap<>();
+        final Map<String, Map<String, Object>> cardData = new HashMap<>();
         boolean rejectVoiceEvents;
 
         @Override
@@ -49,6 +52,14 @@ public final class VoiceSkinControllerTest {
         }
 
         @Override
+        public void haCall(Map<String, Object> message, CommandCallback callback) {
+            Object type = message != null ? message.get("type") : null;
+            if (type instanceof String && callback != null) {
+                haCalls.put((String) type, callback);
+            }
+        }
+
+        @Override
         public void showOverlay(String key, OverlaySpec spec, OverlayFactory factory) {
             assert key.matches("[a-z][a-z0-9_]{0,39}") : key;
             assert spec != null && factory != null;
@@ -61,7 +72,9 @@ public final class VoiceSkinControllerTest {
         }
 
         @Override
-        public void publishCardData(String key, Map<String, Object> data) {}
+        public void publishCardData(String key, Map<String, Object> data) {
+            cardData.put(key, new HashMap<>(data));
+        }
 
         @Override
         public void publishSelect(String key, String name, String[] options, String state) {}
@@ -106,6 +119,7 @@ public final class VoiceSkinControllerTest {
         testHearthPalettesAndPluginIntegration();
         testDistanceLegibilityTypography();
         testI18nStateLabels();
+        testPluginLanguageResolutionAndLiveSwitching();
         System.out.println("VoiceSkinControllerTest passed.");
     }
 
@@ -283,5 +297,44 @@ public final class VoiceSkinControllerTest {
         );
         assert "Listening\u2026".equals(VoiceSkinView.formatStateLabel(listening, en));
         assert "\u00c9coute\u2026".equals(VoiceSkinView.formatStateLabel(listening, fr));
+    }
+
+    private static void testPluginLanguageResolutionAndLiveSwitching() {
+        Locale prevDefault = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.US);
+            VoiceHost host = new VoiceHost();
+            HearthUiPlugin plugin = new HearthUiPlugin();
+
+            // Start in Auto mode on an English OS: initial publish is English
+            plugin.start(host, map("language", HearthI18n.OPT_AUTO));
+            assert "en".equals(plugin.activeLanguage()) : plugin.activeLanguage();
+            assert "Heat".equals(host.cardData.get("i18n").get("climate_mode_heat"));
+            assert host.haCalls.containsKey("get_config");
+
+            // Home Assistant reports language="fr" -> plugin republishes French i18n & French clock date!
+            host.haCalls.get("get_config").onResult(true, map("language", "fr", "country", "FR"), null);
+            assert "fr".equals(plugin.activeLanguage()) : plugin.activeLanguage();
+            assert "Chauffer".equals(host.cardData.get("i18n").get("climate_mode_heat"));
+            assert "Ensoleill\u00e9".equals(host.cardData.get("i18n").get("weather_sunny"));
+            assert "D\u00e9sarm\u00e9e".equals(host.cardData.get("i18n").get("alarm_state_disarmed"));
+            assert "Aujourd\u2019hui".equals(host.cardData.get("i18n").get("agenda_today_title"));
+            String frClockDate = String.valueOf(host.cardData.get("clock").get("dateFull"));
+            String enClockDate = String.valueOf(HearthUiPlugin.buildClockCardData(System.currentTimeMillis(), Locale.US).get("dateFull"));
+            assert !frClockDate.equals(enClockDate) : "Clock date should switch to French: " + frClockDate;
+
+            // Explicit override via configure() switches live to English and back to French
+            plugin.configure(map("language", HearthI18n.OPT_ENGLISH));
+            assert "en".equals(plugin.activeLanguage()) : plugin.activeLanguage();
+            assert "Heat".equals(host.cardData.get("i18n").get("climate_mode_heat"));
+
+            plugin.configure(map("language", HearthI18n.OPT_FRENCH));
+            assert "fr".equals(plugin.activeLanguage()) : plugin.activeLanguage();
+            assert "Chauffer".equals(host.cardData.get("i18n").get("climate_mode_heat"));
+
+            plugin.stop();
+        } finally {
+            Locale.setDefault(prevDefault);
+        }
     }
 }

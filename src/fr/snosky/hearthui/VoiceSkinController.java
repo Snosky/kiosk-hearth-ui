@@ -66,8 +66,12 @@ final class VoiceSkinController {
     private volatile VoiceSkinView activeView;
 
     synchronized void start(PluginHost host, Map<String, Object> settings, boolean compactDevice) {
+        start(host, settings, compactDevice, HearthI18n.load(host));
+    }
+
+    synchronized void start(PluginHost host, Map<String, Object> settings, boolean compactDevice, HearthI18n i18n) {
         this.host = host;
-        this.i18n = HearthI18n.load(host);
+        this.i18n = i18n != null ? i18n : HearthI18n.load(host);
         this.compactDevice = compactDevice;
         this.selected = false;
         this.skinHeard = false;
@@ -123,10 +127,23 @@ final class VoiceSkinController {
     }
 
     synchronized void configure(Map<String, Object> settings) {
+        configure(settings, this.i18n);
+    }
+
+    synchronized void configure(Map<String, Object> settings, HearthI18n nextI18n) {
         if (host == null) return;
+        if (nextI18n != null) {
+            this.i18n = nextI18n;
+        }
         applySettings(settings);
         syncSpeakerSubscription();
-        pushStateToView();
+        pushI18nAndStateToView();
+    }
+
+    synchronized void setI18n(HearthI18n nextI18n) {
+        if (nextI18n == null) return;
+        this.i18n = nextI18n;
+        pushI18nAndStateToView();
     }
 
     synchronized void setCompactDevice(boolean compact) {
@@ -383,6 +400,18 @@ final class VoiceSkinController {
         if (view != null) {
             final VoiceSkinState snap = snapshotState();
             view.post(() -> view.applyState(snap));
+        }
+    }
+
+    private void pushI18nAndStateToView() {
+        VoiceSkinView view = activeView;
+        if (view != null) {
+            final HearthI18n loc = this.i18n;
+            final VoiceSkinState snap = snapshotState();
+            view.post(() -> {
+                view.updateI18n(loc);
+                view.applyState(snap);
+            });
         }
     }
 

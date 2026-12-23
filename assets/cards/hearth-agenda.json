@@ -4,6 +4,21 @@
     12,
     14
   ],
+  "let": {
+    "scale": "=config.mode == 'today' ? 1.5 : 1",
+    "is_today": "=config.mode == 'today'",
+    "sel_cals": "=map(filter(config.calendars ?? [], c => (c.entity ?? c) != null && (c.entity ?? c) != ''), c => c.entity ?? c)",
+    "has_filter": "=len(sel_cals) > 0",
+    "raw_events": "=is_today ? (data.agenda.todayEvents ?? []) : (data.agenda.events ?? [])",
+    "filtered_events": "=has_filter ? filter(raw_events, ev => len(filter(sel_cals, id => id == ev.entity)) > 0) : raw_events",
+    "total_count": "=len(filtered_events)",
+    "overflow_count": "=total_count > 5 ? total_count - 5 : 0",
+    "e0": "=total_count > 0 ? filtered_events[0] : null",
+    "e1": "=total_count > 1 ? filtered_events[1] : null",
+    "e2": "=total_count > 2 ? filtered_events[2] : null",
+    "e3": "=total_count > 3 ? filtered_events[3] : null",
+    "e4": "=total_count > 4 ? filtered_events[4] : null"
+  },
   "tap": {
     "action": "navigate",
     "navigation_path": "=config.navigation_path != null && config.navigation_path != '' ? config.navigation_path : 'ks://calendar/week'"
@@ -22,13 +37,13 @@
           {
             "type": "icon",
             "icon": "mdi:calendar",
-            "size": "=16 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+            "size": "=16 * scale",
             "color": "skin.primary"
           },
           {
             "type": "text",
-            "text": "=config.title != null && config.title != '' ? config.title : (config.mode == 'today' ? (data.i18n.agenda_today_title ?? 'Today') : (data.i18n.agenda_title_default ?? 'Agenda \u00b7 Today & Tomorrow'))",
-            "size": "=15 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+            "text": "=config.title != null && config.title != '' ? config.title : (is_today ? (data.i18n.agenda_today_title ?? 'Today') : (data.i18n.agenda_title_default ?? 'Agenda \u00b7 Today & Tomorrow'))",
+            "size": "=15 * scale",
             "weight": "bold",
             "color": "skin.muted",
             "flex": 1,
@@ -41,19 +56,19 @@
               10
             ],
             "radius": 999,
-            "fill": "=(config.mode == 'today' ? data.agenda.todayCount : data.agenda.count) != null && (config.mode == 'today' ? data.agenda.todayCount : data.agenda.count) > 0 ? alpha(skin.primary, 0.2) : skin.box",
+            "fill": "=total_count > 0 ? alpha(skin.primary, 0.2) : skin.box",
             "child": {
               "type": "text",
-              "text": "=(config.mode == 'today' ? data.agenda.todayCount : data.agenda.count) != null ? '' + (config.mode == 'today' ? data.agenda.todayCount : data.agenda.count) : '0'",
-              "size": "=12 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+              "text": "='' + total_count",
+              "size": "=12 * scale",
               "weight": "bold",
-              "color": "=(config.mode == 'today' ? data.agenda.todayCount : data.agenda.count) != null && (config.mode == 'today' ? data.agenda.todayCount : data.agenda.count) > 0 ? skin.primary : skin.muted"
+              "color": "=total_count > 0 ? skin.primary : skin.muted"
             }
           },
           {
             "type": "icon",
             "icon": "mdi:chevron-right",
-            "size": "=17 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+            "size": "=17 * scale",
             "color": "skin.muted"
           }
         ]
@@ -68,11 +83,11 @@
         "fill": "skin.box",
         "border": "skin.border",
         "border_width": 1,
-        "visible": "=(config.mode == 'today' ? data.agenda.todayCount : data.agenda.count) == null || (config.mode == 'today' ? data.agenda.todayCount : data.agenda.count) == 0",
+        "visible": "=total_count == 0",
         "child": {
           "type": "text",
-          "text": "=config.mode == 'today' ? (data.agenda.todayEmptyText != null && data.agenda.todayEmptyText != '' ? data.agenda.todayEmptyText : (data.i18n.agenda_today_empty ?? 'Nothing scheduled today.')) : (data.agenda.emptyText != null && data.agenda.emptyText != '' ? data.agenda.emptyText : (data.i18n.agenda_empty ?? 'No events scheduled today or tomorrow.'))",
-          "size": "=13 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+          "text": "=is_today ? (data.agenda.todayEmptyText != null && data.agenda.todayEmptyText != '' ? data.agenda.todayEmptyText : (data.i18n.agenda_today_empty ?? 'Nothing scheduled today.')) : (data.agenda.emptyText != null && data.agenda.emptyText != '' ? data.agenda.emptyText : (data.i18n.agenda_empty ?? 'No events scheduled today or tomorrow.'))",
+          "size": "=13 * scale",
           "color": "skin.muted",
           "max_lines": 2
         }
@@ -87,7 +102,7 @@
         "fill": "skin.box",
         "border": "skin.border",
         "border_width": 1,
-        "visible": "=config.mode == 'today' ? data.agenda.t0_visible : data.agenda.e0_visible",
+        "visible": "=e0 != null",
         "child": {
           "type": "row",
           "fill": true,
@@ -99,12 +114,12 @@
               "width": 10,
               "height": 10,
               "radius": 999,
-              "fill": "=(config.mode == 'today' ? data.agenda.t0_dot : data.agenda.e0_dot) ?? skin.primary"
+              "fill": "=(e0 != null ? e0.dot : null) ?? skin.primary"
             },
             {
               "type": "text",
-              "text": "=(config.mode == 'today' ? data.agenda.t0_summary : data.agenda.e0_summary) ?? ''",
-              "size": "=14 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+              "text": "=e0 != null ? (e0.summary ?? '') : ''",
+              "size": "=14 * scale",
               "weight": "semibold",
               "color": "skin.text",
               "flex": 1,
@@ -112,8 +127,8 @@
             },
             {
               "type": "text",
-              "text": "=(config.mode == 'today' ? data.agenda.t0_time : data.agenda.e0_time) ?? ''",
-              "size": "=12 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+              "text": "=e0 != null ? ((is_today ? e0.todayTime : e0.time) ?? '') : ''",
+              "size": "=12 * scale",
               "weight": "semibold",
               "color": "skin.muted",
               "max_lines": 1
@@ -131,7 +146,7 @@
         "fill": "skin.box",
         "border": "skin.border",
         "border_width": 1,
-        "visible": "=config.mode == 'today' ? data.agenda.t1_visible : data.agenda.e1_visible",
+        "visible": "=e1 != null",
         "child": {
           "type": "row",
           "fill": true,
@@ -143,12 +158,12 @@
               "width": 10,
               "height": 10,
               "radius": 999,
-              "fill": "=(config.mode == 'today' ? data.agenda.t1_dot : data.agenda.e1_dot) ?? skin.primary"
+              "fill": "=(e1 != null ? e1.dot : null) ?? skin.primary"
             },
             {
               "type": "text",
-              "text": "=(config.mode == 'today' ? data.agenda.t1_summary : data.agenda.e1_summary) ?? ''",
-              "size": "=14 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+              "text": "=e1 != null ? (e1.summary ?? '') : ''",
+              "size": "=14 * scale",
               "weight": "semibold",
               "color": "skin.text",
               "flex": 1,
@@ -156,8 +171,8 @@
             },
             {
               "type": "text",
-              "text": "=(config.mode == 'today' ? data.agenda.t1_time : data.agenda.e1_time) ?? ''",
-              "size": "=12 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+              "text": "=e1 != null ? ((is_today ? e1.todayTime : e1.time) ?? '') : ''",
+              "size": "=12 * scale",
               "weight": "semibold",
               "color": "skin.muted",
               "max_lines": 1
@@ -175,7 +190,7 @@
         "fill": "skin.box",
         "border": "skin.border",
         "border_width": 1,
-        "visible": "=config.mode == 'today' ? data.agenda.t2_visible : data.agenda.e2_visible",
+        "visible": "=e2 != null",
         "child": {
           "type": "row",
           "fill": true,
@@ -187,12 +202,12 @@
               "width": 10,
               "height": 10,
               "radius": 999,
-              "fill": "=(config.mode == 'today' ? data.agenda.t2_dot : data.agenda.e2_dot) ?? skin.primary"
+              "fill": "=(e2 != null ? e2.dot : null) ?? skin.primary"
             },
             {
               "type": "text",
-              "text": "=(config.mode == 'today' ? data.agenda.t2_summary : data.agenda.e2_summary) ?? ''",
-              "size": "=14 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+              "text": "=e2 != null ? (e2.summary ?? '') : ''",
+              "size": "=14 * scale",
               "weight": "semibold",
               "color": "skin.text",
               "flex": 1,
@@ -200,8 +215,8 @@
             },
             {
               "type": "text",
-              "text": "=(config.mode == 'today' ? data.agenda.t2_time : data.agenda.e2_time) ?? ''",
-              "size": "=12 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+              "text": "=e2 != null ? ((is_today ? e2.todayTime : e2.time) ?? '') : ''",
+              "size": "=12 * scale",
               "weight": "semibold",
               "color": "skin.muted",
               "max_lines": 1
@@ -219,7 +234,7 @@
         "fill": "skin.box",
         "border": "skin.border",
         "border_width": 1,
-        "visible": "=config.mode == 'today' ? data.agenda.t3_visible : data.agenda.e3_visible",
+        "visible": "=e3 != null",
         "child": {
           "type": "row",
           "fill": true,
@@ -231,12 +246,12 @@
               "width": 10,
               "height": 10,
               "radius": 999,
-              "fill": "=(config.mode == 'today' ? data.agenda.t3_dot : data.agenda.e3_dot) ?? skin.primary"
+              "fill": "=(e3 != null ? e3.dot : null) ?? skin.primary"
             },
             {
               "type": "text",
-              "text": "=(config.mode == 'today' ? data.agenda.t3_summary : data.agenda.e3_summary) ?? ''",
-              "size": "=14 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+              "text": "=e3 != null ? (e3.summary ?? '') : ''",
+              "size": "=14 * scale",
               "weight": "semibold",
               "color": "skin.text",
               "flex": 1,
@@ -244,8 +259,8 @@
             },
             {
               "type": "text",
-              "text": "=(config.mode == 'today' ? data.agenda.t3_time : data.agenda.e3_time) ?? ''",
-              "size": "=12 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+              "text": "=e3 != null ? ((is_today ? e3.todayTime : e3.time) ?? '') : ''",
+              "size": "=12 * scale",
               "weight": "semibold",
               "color": "skin.muted",
               "max_lines": 1
@@ -263,7 +278,7 @@
         "fill": "skin.box",
         "border": "skin.border",
         "border_width": 1,
-        "visible": "=config.mode == 'today' ? data.agenda.t4_visible : data.agenda.e4_visible",
+        "visible": "=e4 != null",
         "child": {
           "type": "row",
           "fill": true,
@@ -275,12 +290,12 @@
               "width": 10,
               "height": 10,
               "radius": 999,
-              "fill": "=(config.mode == 'today' ? data.agenda.t4_dot : data.agenda.e4_dot) ?? skin.primary"
+              "fill": "=(e4 != null ? e4.dot : null) ?? skin.primary"
             },
             {
               "type": "text",
-              "text": "=(config.mode == 'today' ? data.agenda.t4_summary : data.agenda.e4_summary) ?? ''",
-              "size": "=14 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+              "text": "=e4 != null ? (e4.summary ?? '') : ''",
+              "size": "=14 * scale",
               "weight": "semibold",
               "color": "skin.text",
               "flex": 1,
@@ -288,8 +303,8 @@
             },
             {
               "type": "text",
-              "text": "=(config.mode == 'today' ? data.agenda.t4_time : data.agenda.e4_time) ?? ''",
-              "size": "=12 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+              "text": "=e4 != null ? ((is_today ? e4.todayTime : e4.time) ?? '') : ''",
+              "size": "=12 * scale",
               "weight": "semibold",
               "color": "skin.muted",
               "max_lines": 1
@@ -299,10 +314,10 @@
       },
       {
         "type": "text",
-        "text": "='+' + (config.mode == 'today' ? data.agenda.todayOverflow : data.agenda.overflow) + (data.i18n.agenda_overflow_suffix ?? ' more \u00b7 tap for week')",
-        "size": "=11 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : (config.mode == 'today' ? 1.5 : 1))",
+        "text": "='+' + overflow_count + (data.i18n.agenda_overflow_suffix ?? ' more \u00b7 tap for week')",
+        "size": "=11 * scale",
         "color": "skin.muted",
-        "visible": "=(config.mode == 'today' ? data.agenda.todayOverflow : data.agenda.overflow) != null && (config.mode == 'today' ? data.agenda.todayOverflow : data.agenda.overflow) > 0"
+        "visible": "=overflow_count > 0"
       }
     ]
   }

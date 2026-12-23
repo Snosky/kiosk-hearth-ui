@@ -24,6 +24,7 @@ import me.jxl.kiosk.plugins.PluginHost;
 final class AgendaController {
     static final String CARD_DATA_KEY = "agenda";
     static final int MAX_VISIBLE_EVENTS = 5;
+    static final int MAX_PUBLISHED_EVENTS = 40;
     static final long REFRESH_INTERVAL_MS = 10L * 60L * 1000L;
     static final long ERROR_RETRY_INTERVAL_MS = 15L * 1000L;
 
@@ -45,6 +46,7 @@ final class AgendaController {
         final String todayTimeStr;
         final String dotColor;
         final String calLabel;
+        final String entityId;
         final long sortKey;
         final boolean isToday;
 
@@ -54,6 +56,7 @@ final class AgendaController {
             String todayTimeStr,
             String dotColor,
             String calLabel,
+            String entityId,
             long sortKey,
             boolean isToday
         ) {
@@ -62,6 +65,7 @@ final class AgendaController {
             this.todayTimeStr = todayTimeStr;
             this.dotColor = dotColor;
             this.calLabel = calLabel;
+            this.entityId = entityId;
             this.sortKey = sortKey;
             this.isToday = isToday;
         }
@@ -77,6 +81,7 @@ final class AgendaController {
 
     private PluginHost host;
     private HearthI18n i18n;
+    private String parsedLanguage = "";
     private List<String> extraCalendarIds = Collections.emptyList();
     private Set<String> excludedCalendarIds = Collections.emptySet();
     private List<CalendarDef> discoveredCalendars = Collections.emptyList();
@@ -91,6 +96,7 @@ final class AgendaController {
     synchronized void attach(PluginHost host, Map<String, Object> settings, HearthI18n i18n, long nowMs) {
         this.host = host;
         this.i18n = i18n;
+        this.parsedLanguage = i18n != null ? i18n.language() : "";
         parseOverrides(settings);
         this.discoveredCalendars = Collections.emptyList();
         this.discoveryDone = false;
@@ -105,13 +111,23 @@ final class AgendaController {
     }
 
     synchronized void configure(Map<String, Object> settings, HearthI18n i18n, long nowMs) {
+        String prevLang = this.i18n != null ? this.i18n.language() : "";
         this.i18n = i18n;
+        String nextLang = i18n != null ? i18n.language() : "";
+        boolean langChanged = !prevLang.equals(nextLang) || (!items.isEmpty() && !nextLang.equals(parsedLanguage));
+
         List<String> prevExtra = this.extraCalendarIds;
         Set<String> prevExcluded = this.excludedCalendarIds;
         parseOverrides(settings);
         if (!prevExtra.equals(this.extraCalendarIds) || !prevExcluded.equals(this.excludedCalendarIds)) {
             this.lastFetchMs = 0L;
             refreshNow(nowMs);
+        } else if (langChanged) {
+            publishSnapshot(true);
+            if (!items.isEmpty()) {
+                this.lastFetchMs = 0L;
+                refreshNow(nowMs);
+            }
         } else {
             publishSnapshot(false);
         }
@@ -264,7 +280,6 @@ final class AgendaController {
         String startIso = formatLocalIso(start);
         String endIso = formatLocalIso(end);
         final String todayKey = formatDateKey(start);
-        final HearthI18n loc = this.i18n;
 
         HaServiceClient.getCalendarEvents(host, entityIds, startIso, endIso, (ok, data, err) -> {
             synchronized (AgendaController.this) {
@@ -276,6 +291,7 @@ final class AgendaController {
                     publishSnapshot(false);
                     return;
                 }
+                HearthI18n loc = this.i18n;
                 List<EventItem> allParsed = parseResponse((Map<?, ?>) data, snapshotCals, todayKey, loc);
                 List<EventItem> nextToday = new ArrayList<>();
                 for (EventItem ev : allParsed) {
@@ -283,6 +299,7 @@ final class AgendaController {
                 }
                 items = allParsed;
                 todayItems = nextToday;
+                parsedLanguage = loc != null ? loc.language() : "";
                 loaded = true;
                 error = false;
                 publishSnapshot(false);
@@ -358,7 +375,7 @@ final class AgendaController {
                         sortKey = 0L;
                     }
                 }
-                merged.add(new EventItem(summary, timeStr, todayTimeStr, cal.dotColor, cal.label, sortKey, isToday));
+                merged.add(new EventItem(summary, timeStr, todayTimeStr, cal.dotColor, cal.label, cal.entityId, sortKey, isToday));
             }
         }
         Collections.sort(merged, new Comparator<EventItem>() {
@@ -428,11 +445,31 @@ final class AgendaController {
             }
         }
 
+        out.put("events", toEventMapList(items, MAX_PUBLISHED_EVENTS));
+        out.put("todayEvents", toEventMapList(todayItems, MAX_PUBLISHED_EVENTS));
+
         if (!force && out.equals(lastPublished)) return;
         lastPublished = out;
         try {
             host.publishCardData(CARD_DATA_KEY, out);
         } catch (UnsupportedOperationException | IllegalStateException ignored) {}
+    }
+
+    static List<Map<String, Object>> toEventMapList(List<EventItem> source, int limit) {
+        int cap = Math.min(source.size(), limit);
+        List<Map<String, Object>> list = new ArrayList<>(cap);
+        for (int i = 0; i < cap; i++) {
+            EventItem ev = source.get(i);
+            Map<String, Object> row = new HashMap<>();
+            row.put("summary", ev.summary);
+            row.put("time", ev.timeStr);
+            row.put("todayTime", ev.todayTimeStr);
+            row.put("dot", ev.dotColor);
+            row.put("cal", ev.calLabel);
+            row.put("entity", ev.entityId);
+            list.add(row);
+        }
+        return list;
     }
 
     private static String prettifyEntityId(String entityId) {

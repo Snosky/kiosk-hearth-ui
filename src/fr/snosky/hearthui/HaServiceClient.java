@@ -13,6 +13,21 @@ import me.jxl.kiosk.plugins.PluginHost;
 final class HaServiceClient {
     private HaServiceClient() {}
 
+    static void getConfig(PluginHost host, PluginHost.CommandCallback callback) {
+        if (host == null) {
+            if (callback != null) callback.onResult(false, null, "Host unavailable");
+            return;
+        }
+        try {
+            host.haCall(
+                Collections.<String, Object>singletonMap("type", "get_config"),
+                callback != null ? callback : (ok, data, error) -> {}
+            );
+        } catch (UnsupportedOperationException | IllegalStateException error) {
+            if (callback != null) callback.onResult(false, null, error.getMessage());
+        }
+    }
+
     static void readEntity(PluginHost host, String entityId, PluginHost.CommandCallback callback) {
         if (host == null || !VoiceSkinController.isValidEntityId(entityId)) {
             if (callback != null) callback.onResult(false, null, "Entit\u00e9 invalide");

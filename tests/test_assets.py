@@ -1,6 +1,7 @@
-"""Unit tests for plugin asset discovery and size limits."""
+"""Unit tests for plugin asset discovery, size limits, and card template contracts."""
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -28,6 +29,157 @@ class AssetsTest(unittest.TestCase):
             (root / "assets" / "large.bin").write_bytes(b"0" * (MAX_PACKAGE_BYTES + 1))
             with self.assertRaises(ValueError):
                 asset_files(root)
+
+    def test_skin_tile_and_button_honor_icon_color_and_color_rules(self) -> None:
+        for name in ("hearth-tile.json", "hearth-button.json"):
+            tpl = json.loads((ROOT / "assets" / "cards" / name).read_text(encoding="utf-8"))
+            let_block = tpl.get("let", {})
+            self.assertIn("cfg_color", let_block, f"{name} must resolve explicit icon color")
+            self.assertIn("rule_color", let_block, f"{name} must resolve color_rules icon color")
+            self.assertIn("accent", let_block, f"{name} must expose resolved accent color")
+            self.assertIn("is_colored", let_block, f"{name} must expose is_colored flag")
+            raw = json.dumps(tpl)
+            self.assertIn("config.icon_color", raw)
+            self.assertIn("config.color", raw)
+            self.assertIn("config.color_rules", raw)
+            self.assertIn("color(cfg_color_raw)", raw)
+            self.assertIn("=is_colored ? accent : skin.muted", raw)
+
+    def test_skin_heading_honors_custom_icon_color(self) -> None:
+        tpl = json.loads((ROOT / "assets" / "cards" / "hearth-heading.json").read_text(encoding="utf-8"))
+        let_block = tpl.get("let", {})
+        self.assertIn("icon_color", let_block)
+        raw = json.dumps(tpl)
+        self.assertIn("config.icon_color", raw)
+        self.assertIn("config.color", raw)
+        self.assertIn("color(cfg_color_raw)", raw)
+        self.assertIn('"color": "=icon_color"', raw)
+
+    def test_alarm_keypad_uses_fit_list_items_for_openings(self) -> None:
+        tpl = json.loads((ROOT / "assets" / "cards" / "hearth-alarm-keypad.json").read_text(encoding="utf-8"))
+        self.assertIn("open_names", tpl.get("let", {}))
+        raw = json.dumps(tpl)
+        self.assertIn('"items": "=open_names"', raw)
+        self.assertIn('"more": "=\'+\' + rest"', raw)
+
+    def test_clock_weather_supports_show_seconds(self) -> None:
+        raw = (ROOT / "assets" / "cards" / "hearth-clock-weather.json").read_text(encoding="utf-8")
+        self.assertIn("config.show_seconds", raw)
+        self.assertIn("data.clock.time24Sec", raw)
+        self.assertIn("data.clock.time12Sec", raw)
+        self.assertIn("data.clock.timeSec", raw)
+
+    def test_cards_delegate_text_scale_to_native_dashboards(self) -> None:
+        manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
+        cards_by_key = {card["key"]: card for card in manifest["dashboard"]["cards"]}
+        for key, filename in (
+            ("clock-weather", "hearth-clock-weather.json"),
+            ("alarm-keypad", "hearth-alarm-keypad.json"),
+            ("agenda", "hearth-agenda.json"),
+        ):
+            setting_keys = {s["key"] for s in cards_by_key[key].get("settings", [])}
+            self.assertNotIn("font_scale", setting_keys, f"{key} should rely on native text_scale")
+            raw = (ROOT / "assets" / "cards" / filename).read_text(encoding="utf-8")
+            self.assertNotIn("config.font_scale", raw, f"{filename} should not read config.font_scale")
+
+    def test_agenda_supports_per_card_calendar_selection(self) -> None:
+        manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
+        cards_by_key = {card["key"]: card for card in manifest["dashboard"]["cards"]}
+        agenda_settings = {s["key"]: s for s in cards_by_key["agenda"].get("settings", [])}
+        self.assertIn("calendars", agenda_settings)
+        cal_setting = agenda_settings["calendars"]
+        self.assertEqual(cal_setting["type"], "entities")
+        self.assertEqual(cal_setting.get("domains"), ["calendar"])
+
+        tpl = json.loads((ROOT / "assets" / "cards" / "hearth-agenda.json").read_text(encoding="utf-8"))
+        let_block = tpl.get("let", {})
+        for key in ("sel_cals", "has_filter", "raw_events", "filtered_events", "total_count", "overflow_count"):
+            self.assertIn(key, let_block)
+        raw = json.dumps(tpl)
+        self.assertIn("config.calendars", raw)
+        self.assertIn("data.agenda.events", raw)
+        self.assertIn("data.agenda.todayEvents", raw)
+        self.assertIn("ev.entity", raw)
+
+    def test_customizable_cards_support_semantic_variants_and_typography(self) -> None:
+        expected_cards = {
+            "tile": ("hearth-tile-card.json", ["config.show_progress", "config.layout"]),
+            "button": ("hearth-button-card.json", ["config.show_state", "config.layout"]),
+            "heading": ("hearth-heading-card.json", ["config.surface_style", "config.badge"]),
+            "sensor": ("hearth-sensor.json", ["config.show_bar", "config.decimals", "config.show_unit"]),
+            "text-template": ("hearth-text-template.json", ["config.content", "config.body_size"]),
+        }
+        manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
+        cards_by_key = {card["key"]: card for card in manifest["dashboard"]["cards"]}
+
+        def iter_strings(node):
+            if isinstance(node, str):
+                yield node
+            elif isinstance(node, dict):
+                for val in node.values():
+                    yield from iter_strings(val)
+            elif isinstance(node, list):
+                for item in node:
+                    yield from iter_strings(item)
+
+        for key, (filename, specific_tokens) in expected_cards.items():
+            self.assertIn(key, cards_by_key, f"Missing card '{key}' in manifest")
+            card = cards_by_key[key]
+            setting_keys = {s["key"] for s in card.get("settings", [])}
+            self.assertLessEqual(len(card.get("settings", [])), 24)
+            for common in (
+                "color_variant",
+                "state_colors",
+                "text_align",
+                "vertical_align",
+                "text_weight",
+                "max_lines",
+                "line_height",
+                "letter_spacing",
+                "padding",
+            ):
+                self.assertIn(common, setting_keys, f"Card '{key}' missing setting '{common}'")
+
+            tpl_path = ROOT / "assets" / "cards" / filename
+            raw = tpl_path.read_text(encoding="utf-8")
+            tpl = json.loads(raw)
+            let_block = tpl.get("let", {})
+            for let_key in (
+                "matched_rule",
+                "raw_v",
+                "is_solid",
+                "base_v",
+                "is_tinted",
+                "tone",
+                "on_solid",
+                "card_fill",
+                "card_border",
+            ):
+                self.assertIn(let_key, let_block, f"{filename} missing let.{let_key}")
+
+            self.assertEqual(
+                tpl.get("fill"),
+                "transparent",
+                f"{filename} root wrapper with let must keep static fill and style its child",
+            )
+            self.assertIn("color(skin.dark ?", raw, f"{filename} must wrap hex literals in color(...)")
+
+            for variant in ("success", "warning", "danger", "info", "plum", "primary", "muted", "solid"):
+                self.assertIn(f"'{variant}'", raw, f"{filename} missing semantic variant '{variant}'")
+
+            for token in specific_tokens:
+                self.assertIn(token, raw, f"{filename} missing expected token '{token}'")
+
+            for text in iter_strings(tpl):
+                if text.startswith("="):
+                    depth = 0
+                    for ch in text:
+                        if ch == "(":
+                            depth += 1
+                        elif ch == ")":
+                            depth -= 1
+                            self.assertGreaterEqual(depth, 0, f"Unbalanced ')' in {filename}: {text}")
+                    self.assertEqual(depth, 0, f"Unbalanced '(' in {filename}: {text}")
 
 
 if __name__ == "__main__":

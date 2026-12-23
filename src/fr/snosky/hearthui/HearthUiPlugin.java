@@ -26,6 +26,7 @@ import me.jxl.kiosk.plugins.PluginHost;
 public final class HearthUiPlugin implements KioskPlugin {
     static final String CARD_DATA_I18N = "i18n";
     static final String CARD_DATA_CLOCK = "clock";
+    static final String CARD_KEY_CLOCK_WEATHER = "clock-weather";
 
     static final String CMD_OPEN_DROPDOWN = "openDropdown";
     static final String CMD_OPEN_ALARM_KEYPAD = "openAlarmKeypad";
@@ -42,7 +43,16 @@ public final class HearthUiPlugin implements KioskPlugin {
     private Map<String, Object> effectiveSettings = new HashMap<>();
     private Map<?, ?> deviceInfo = Collections.emptyMap();
     private HearthI18n i18n;
+    private String haLanguage = "";
+    private boolean haConfigLoaded;
+    private boolean haConfigInFlight;
+    private String activeLanguage = "";
+    private Locale activeLocale;
+    private boolean controllersAttached;
+    private int sessionGeneration;
     private boolean compactDevice;
+    private boolean cardStateSupported;
+    private boolean clockCardShown = true;
     private Map<String, Object> lastPublishedClock;
     private Thread tickerThread;
     private volatile boolean running;
@@ -50,34 +60,57 @@ public final class HearthUiPlugin implements KioskPlugin {
     @Override
     public synchronized void start(PluginHost host, Map<String, Object> settings) {
         this.host = host;
+        this.sessionGeneration++;
         this.rawSettings = settings == null ? new HashMap<>() : new HashMap<>(settings);
         this.deviceInfo = Collections.emptyMap();
         this.effectiveSettings = DeviceSettingsResolver.resolveEffectiveSettings(this.rawSettings, this.deviceInfo);
-        this.i18n = HearthI18n.load(host);
+        this.haLanguage = "";
+        this.haConfigLoaded = false;
+        this.haConfigInFlight = false;
+        this.activeLanguage = "";
+        this.activeLocale = null;
+        this.controllersAttached = false;
         this.compactDevice = false;
+        this.cardStateSupported = false;
+        this.clockCardShown = true;
         this.lastPublishedClock = null;
+
+        applyLanguageIfNeeded(true, false);
 
         try {
             host.subscribe("host.info");
         } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException ignored) {}
 
         try {
+            host.subscribe("dashboard.cards");
+        } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException ignored) {}
+
+        final int startGen = this.sessionGeneration;
+        try {
             host.executeCommand("getDeviceInfo", Collections.<String, Object>emptyMap(), (ok, data, error) -> {
                 synchronized (HearthUiPlugin.this) {
-                    if (this.host == null || !ok || !(data instanceof Map)) return;
+                    if (this.host == null || startGen != this.sessionGeneration || !ok || !(data instanceof Map)) return;
                     updateDeviceMetrics((Map<?, ?>) data);
                 }
             });
         } catch (UnsupportedOperationException | IllegalStateException ignored) {}
 
-        publishI18nData();
-        publishClockData(true);
+        try {
+            host.executeCommand("getCardState", Collections.<String, Object>emptyMap(), (ok, data, error) -> {
+                synchronized (HearthUiPlugin.this) {
+                    if (this.host == null || startGen != this.sessionGeneration || !ok || !(data instanceof Map)) return;
+                    updateCardState((Map<?, ?>) data);
+                }
+            });
+        } catch (UnsupportedOperationException | IllegalStateException ignored) {}
 
         String paletteOpt = stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
-        voiceSkin.start(host, this.effectiveSettings, this.compactDevice);
+        voiceSkin.start(host, this.effectiveSettings, this.compactDevice, this.i18n);
         modalOverlay.attach(host, paletteOpt, this.compactDevice, this.i18n);
         agenda.attach(host, this.effectiveSettings, this.i18n, System.currentTimeMillis());
+        this.controllersAttached = true;
 
+        fetchHaConfig();
         startTickerThread();
     }
 
@@ -86,18 +119,21 @@ public final class HearthUiPlugin implements KioskPlugin {
         if (host == null) return;
         this.rawSettings = settings == null ? new HashMap<>() : new HashMap<>(settings);
         this.effectiveSettings = DeviceSettingsResolver.resolveEffectiveSettings(this.rawSettings, this.deviceInfo);
-        this.i18n = HearthI18n.load(host);
+        applyLanguageIfNeeded(true, false);
         String paletteOpt = stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
 
-        publishI18nData();
-        voiceSkin.configure(this.effectiveSettings);
+        voiceSkin.configure(this.effectiveSettings, this.i18n);
         modalOverlay.configure(paletteOpt, this.i18n);
         agenda.configure(this.effectiveSettings, this.i18n, System.currentTimeMillis());
+        if (!haConfigLoaded && !haConfigInFlight && isAutoLanguageSelected()) {
+            fetchHaConfig();
+        }
     }
 
     @Override
     public synchronized void execute(String command, Map<String, Object> arguments) {
         if (host == null || command == null) return;
+        safeLog("execute command=" + command + " arguments=" + arguments);
         if (CMD_OPEN_DROPDOWN.equals(command)) {
             modalOverlay.openDropdown(commandArg(arguments, 0, ""));
         } else if (CMD_OPEN_ALARM_KEYPAD.equals(command)) {
@@ -116,6 +152,13 @@ public final class HearthUiPlugin implements KioskPlugin {
         }
     }
 
+    private void safeLog(String message) {
+        if (host == null) return;
+        try {
+            host.log(message);
+        } catch (Throwable ignored) {}
+    }
+
     @Override
     public synchronized void onEvent(String event, Map<String, Object> payload) {
         if (host == null || event == null) return;
@@ -123,6 +166,18 @@ public final class HearthUiPlugin implements KioskPlugin {
 
         if ("ks.host.info".equals(event)) {
             updateDeviceMetrics(data);
+            return;
+        }
+        if ("ks.dashboard.cards".equals(event)) {
+            updateCardState(data);
+            return;
+        }
+        if ("overlay.closed".equals(event)) {
+            modalOverlay.onOverlayClosed(data);
+            return;
+        }
+        if (("ks.ha.subscription." + ModalOverlayController.DISCOVER_SUB_KEY).equals(event)) {
+            modalOverlay.onDiscoverySubscriptionEvent(data);
             return;
         }
         if (event.startsWith("ks.ha.entity.")) {
@@ -137,6 +192,8 @@ public final class HearthUiPlugin implements KioskPlugin {
     @Override
     public synchronized void stop() {
         running = false;
+        sessionGeneration++;
+        controllersAttached = false;
         if (tickerThread != null) {
             tickerThread.interrupt();
             tickerThread = null;
@@ -145,8 +202,15 @@ public final class HearthUiPlugin implements KioskPlugin {
         agenda.detach();
         voiceSkin.stop();
         lastPublishedClock = null;
+        cardStateSupported = false;
+        clockCardShown = true;
         deviceInfo = Collections.emptyMap();
         effectiveSettings = new HashMap<>();
+        haLanguage = "";
+        haConfigLoaded = false;
+        haConfigInFlight = false;
+        activeLanguage = "";
+        activeLocale = null;
         host = null;
     }
 
@@ -160,11 +224,26 @@ public final class HearthUiPlugin implements KioskPlugin {
         return voiceSkin.snapshotState();
     }
 
+    /** Exposed for unit tests. */
+    synchronized String activeLanguage() {
+        return activeLanguage;
+    }
+
+    /** Exposed for unit tests. */
+    synchronized boolean isClockCardShown() {
+        return clockCardShown;
+    }
+
+    /** Exposed for unit tests. */
+    synchronized List<String> currentAlarmOpenSensorLabels() {
+        return modalOverlay.currentAlarmOpenSensorLabels();
+    }
+
     private void startTickerThread() {
         running = true;
         Thread t = new Thread(() -> {
-            long lastClockMs = System.currentTimeMillis();
-            long lastAgendaMs = lastClockMs;
+            long lastConfigRetryMs = System.currentTimeMillis();
+            long lastAgendaMs = lastConfigRetryMs;
             while (running) {
                 try {
                     Thread.sleep(1000L);
@@ -178,9 +257,14 @@ public final class HearthUiPlugin implements KioskPlugin {
                     if (modalOverlay.hasActiveModal()) {
                         modalOverlay.tick(now);
                     }
-                    if (now - lastClockMs >= 15000L) {
-                        lastClockMs = now;
+                    if (clockCardShown) {
                         publishClockData(false);
+                    }
+                    if (now - lastConfigRetryMs >= 15000L) {
+                        lastConfigRetryMs = now;
+                        if (!haConfigLoaded && !haConfigInFlight && isAutoLanguageSelected()) {
+                            fetchHaConfig();
+                        }
                     }
                     long agendaStep = agenda.needsQuickRetry() ? 15000L : 60000L;
                     if (now - lastAgendaMs >= agendaStep) {
@@ -195,6 +279,65 @@ public final class HearthUiPlugin implements KioskPlugin {
         t.start();
     }
 
+    private boolean isAutoLanguageSelected() {
+        String langSetting = stringSetting(this.effectiveSettings, "language", HearthI18n.OPT_AUTO);
+        return HearthI18n.normalizeLanguageCode(langSetting).isEmpty();
+    }
+
+    private void fetchHaConfig() {
+        if (host == null || haConfigInFlight) return;
+        haConfigInFlight = true;
+        final int reqGen = this.sessionGeneration;
+        HaServiceClient.getConfig(host, (ok, data, error) -> {
+            synchronized (HearthUiPlugin.this) {
+                if (this.host == null || reqGen != this.sessionGeneration) return;
+                this.haConfigInFlight = false;
+                if (!ok || !(data instanceof Map)) return;
+                this.haConfigLoaded = true;
+                String extracted = extractHaLanguage((Map<?, ?>) data);
+                if (!extracted.equals(this.haLanguage)) {
+                    this.haLanguage = extracted;
+                    applyLanguageIfNeeded(false, true);
+                }
+            }
+        });
+    }
+
+    private static String extractHaLanguage(Map<?, ?> data) {
+        if (data == null) return "";
+        Object raw = data.get("language");
+        if (!(raw instanceof String) && data.get("result") instanceof Map) {
+            raw = ((Map<?, ?>) data.get("result")).get("language");
+        }
+        return raw instanceof String ? HearthI18n.normalizeLanguageCode((String) raw) : "";
+    }
+
+    private boolean applyLanguageIfNeeded(boolean force, boolean notifyControllers) {
+        if (host == null) return false;
+        String langSetting = stringSetting(this.effectiveSettings, "language", HearthI18n.OPT_AUTO);
+        Locale deviceLocale = HearthI18n.defaultDisplayLocale();
+        String nextLang = HearthI18n.resolveLanguage(langSetting, this.deviceInfo, this.haLanguage, deviceLocale);
+        Locale nextLocale = HearthI18n.localeForLanguage(nextLang, deviceLocale);
+
+        if (!force && nextLang.equals(this.activeLanguage) && nextLocale.equals(this.activeLocale)) {
+            return false;
+        }
+        this.activeLanguage = nextLang;
+        this.activeLocale = nextLocale;
+        this.i18n = HearthI18n.loadForLocale(host, nextLang, nextLocale);
+
+        publishI18nData();
+        publishClockData(true);
+
+        if (notifyControllers && controllersAttached) {
+            String paletteOpt = stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY);
+            voiceSkin.setI18n(this.i18n);
+            modalOverlay.configure(paletteOpt, this.i18n);
+            agenda.configure(this.effectiveSettings, this.i18n, System.currentTimeMillis());
+        }
+        return true;
+    }
+
     private void publishI18nData() {
         if (host == null || i18n == null) return;
         try {
@@ -202,9 +345,36 @@ public final class HearthUiPlugin implements KioskPlugin {
         } catch (UnsupportedOperationException | IllegalStateException ignored) {}
     }
 
+    private void updateCardState(Map<?, ?> data) {
+        if (data == null) return;
+        cardStateSupported = true;
+        boolean nextShown = resolveClockCardShown(data);
+        boolean becameVisible = nextShown && !clockCardShown;
+        clockCardShown = nextShown;
+        if (becameVisible) {
+            publishClockData(true);
+        }
+    }
+
+    private static boolean resolveClockCardShown(Map<?, ?> data) {
+        Object cardsObj = data.get("cards");
+        if (cardsObj instanceof Map) {
+            Object clockObj = ((Map<?, ?>) cardsObj).get(CARD_KEY_CLOCK_WEATHER);
+            if (clockObj instanceof Map) {
+                Object shownObj = ((Map<?, ?>) clockObj).get("shown");
+                return shownObj instanceof Number && ((Number) shownObj).intValue() > 0;
+            }
+            return false;
+        }
+        Object shownObj = data.get("shown");
+        return shownObj instanceof Number && ((Number) shownObj).intValue() > 0;
+    }
+
     private void publishClockData(boolean force) {
         if (host == null) return;
-        Map<String, Object> next = buildClockCardData(System.currentTimeMillis(), Locale.getDefault());
+        if (!force && cardStateSupported && !clockCardShown) return;
+        Locale loc = i18n != null ? i18n.locale() : HearthI18n.defaultDisplayLocale();
+        Map<String, Object> next = buildClockCardData(System.currentTimeMillis(), loc);
         if (!force && next.equals(lastPublishedClock)) return;
         lastPublishedClock = next;
         try {
@@ -217,15 +387,21 @@ public final class HearthUiPlugin implements KioskPlugin {
         Date now = new Date(epochMs);
 
         DateFormat localeTimeFmt = DateFormat.getTimeInstance(DateFormat.SHORT, loc);
+        DateFormat localeTimeSecFmt = DateFormat.getTimeInstance(DateFormat.MEDIUM, loc);
         SimpleDateFormat fmt24 = new SimpleDateFormat("HH:mm", loc);
+        SimpleDateFormat fmt24Sec = new SimpleDateFormat("HH:mm:ss", loc);
         SimpleDateFormat fmt12 = new SimpleDateFormat("h:mm a", loc);
+        SimpleDateFormat fmt12Sec = new SimpleDateFormat("h:mm:ss a", loc);
         SimpleDateFormat dateShortFmt = new SimpleDateFormat("EEE d MMM", loc);
         SimpleDateFormat dateFullFmt = new SimpleDateFormat("EEEE d MMMM", loc);
 
         Map<String, Object> out = new HashMap<>();
         out.put("time", localeTimeFmt.format(now));
+        out.put("timeSec", localeTimeSecFmt.format(now));
         out.put("time24", fmt24.format(now));
+        out.put("time24Sec", fmt24Sec.format(now));
         out.put("time12", fmt12.format(now));
+        out.put("time12Sec", fmt12Sec.format(now));
         out.put("date", capitalizeFirst(dateShortFmt.format(now), loc));
         out.put("dateFull", capitalizeFirst(dateFullFmt.format(now), loc));
         return out;
@@ -246,10 +422,11 @@ public final class HearthUiPlugin implements KioskPlugin {
             voiceSkin.setCompactDevice(detected);
             modalOverlay.setCompactDevice(detected);
         }
+        applyLanguageIfNeeded(false, true);
         Map<String, Object> nextEffective = DeviceSettingsResolver.resolveEffectiveSettings(this.rawSettings, this.deviceInfo);
         if (!nextEffective.equals(this.effectiveSettings)) {
             this.effectiveSettings = nextEffective;
-            voiceSkin.configure(this.effectiveSettings);
+            voiceSkin.configure(this.effectiveSettings, this.i18n);
             modalOverlay.configure(
                 stringSetting(this.effectiveSettings, "voicePalette", HearthPalette.OPT_WALNUT_HONEY),
                 this.i18n
@@ -284,6 +461,11 @@ public final class HearthUiPlugin implements KioskPlugin {
             List<?> list = (List<?>) argsObj;
             if (index >= 0 && index < list.size() && list.get(index) != null) {
                 return String.valueOf(list.get(index));
+            }
+        } else if (argsObj instanceof Object[]) {
+            Object[] arr = (Object[]) argsObj;
+            if (index >= 0 && index < arr.length && arr[index] != null) {
+                return String.valueOf(arr[index]);
             }
         }
         Object direct = arguments.get(String.valueOf(index));

@@ -5,7 +5,7 @@
   "name": "Hearth UI",
   "version": "0.2.4",
   "minAndroidSdk": 24,
-  "minAppVersion": "2026.12.10",
+  "minAppVersion": "2026.12.12",
   "entryClass": "fr.snosky.hearthui.HearthUiPlugin",
   "description": "Warm, tactile, multilingual Design System plugin for Kiosk Satellite native dashboards.",
   "author": "snosky",
@@ -20,6 +20,28 @@
     "ha",
     "voice.skin",
     "voice.text"
+  ],
+  "commands": [
+    {
+      "id": "openDropdown",
+      "title": "Open dropdown picker"
+    },
+    {
+      "id": "openClimate",
+      "title": "Open thermostat modal"
+    },
+    {
+      "id": "openAlarmKeypad",
+      "title": "Open alarm PIN keypad"
+    },
+    {
+      "id": "closeModal",
+      "title": "Close active modal"
+    },
+    {
+      "id": "refreshAgenda",
+      "title": "Refresh agenda"
+    }
   ],
   "dashboard": {
     "skins": [
@@ -181,7 +203,7 @@
       {
         "key": "clock-weather",
         "name": "Hearth UI - Clock & Weather",
-        "description": "Localized clock (Auto / 24h / 12h), full date, and weather conditions with scalable typography.",
+        "description": "Localized clock (Auto / 24h / 12h with optional seconds), full date, and weather conditions pill.",
         "icon": "mdi:clock-outline",
         "group": "information",
         "template": "cards/hearth-clock-weather.json",
@@ -219,6 +241,12 @@
             ]
           },
           {
+            "key": "show_seconds",
+            "type": "switch",
+            "name": "Show seconds",
+            "default": false
+          },
+          {
             "key": "show_date",
             "type": "switch",
             "name": "Show date",
@@ -229,15 +257,6 @@
             "type": "switch",
             "name": "Show humidity & wind",
             "default": true
-          },
-          {
-            "key": "font_scale",
-            "type": "number",
-            "name": "Text scale (%)",
-            "default": 100,
-            "min": 70,
-            "max": 250,
-            "step": 5
           }
         ]
       },
@@ -285,7 +304,7 @@
       {
         "key": "alarm-keypad",
         "name": "Hearth UI - Alarm & PIN",
-        "description": "Alarm panel status and tactile native PIN keypad modal with countdown and openings indicator.",
+        "description": "Alarm panel status and tactile native PIN keypad modal with countdown and adaptive open-sensors list.",
         "icon": "mdi:shield-home",
         "group": "controls",
         "template": "cards/hearth-alarm-keypad.json",
@@ -303,11 +322,32 @@
             ]
           },
           {
-            "key": "openings_entity",
-            "type": "entity",
-            "name": "Openings sensor (optional)",
-            "domains": [
-              "binary_sensor"
+            "key": "openings",
+            "type": "list",
+            "name": "Opening sensors (optional)",
+            "addTitle": "Add sensor",
+            "maxItems": 24,
+            "row": {
+              "title": "label",
+              "subtitle": [
+                "entity"
+              ]
+            },
+            "fields": [
+              {
+                "key": "entity",
+                "type": "entity",
+                "title": "Sensor entity",
+                "domains": [
+                  "binary_sensor"
+                ],
+                "required": true
+              },
+              {
+                "key": "label",
+                "type": "string",
+                "title": "Label (optional)"
+              }
             ]
           },
           {
@@ -323,29 +363,20 @@
             "key": "title",
             "type": "text",
             "name": "Title",
-            "default": "Home Alarm"
+            "placeholder": "Defaults to localized title"
           },
           {
             "key": "compact",
             "type": "switch",
             "name": "Compact pill layout",
             "default": false
-          },
-          {
-            "key": "font_scale",
-            "type": "number",
-            "name": "Text scale (%)",
-            "default": 100,
-            "min": 70,
-            "max": 250,
-            "step": 5
           }
         ]
       },
       {
         "key": "agenda",
         "name": "Hearth UI - Agenda",
-        "description": "Merged Today & Tomorrow calendar view (auto-discovers Home Assistant calendars) with color dots.",
+        "description": "Merged Today & Tomorrow calendar view (auto-discovers Home Assistant calendars with optional per-card calendar filter) and color dots.",
         "icon": "mdi:calendar",
         "group": "information",
         "template": "cards/hearth-agenda.json",
@@ -383,19 +414,1988 @@
             ]
           },
           {
-            "key": "font_scale",
+            "key": "calendars",
+            "type": "entities",
+            "name": "Calendars",
+            "domains": [
+              "calendar"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "tile",
+        "name": "Hearth UI - Tile",
+        "description": "Customizable entity tile with typography, alignment, semantic color variants, and state rules.",
+        "icon": "mdi:card-outline",
+        "group": "controls",
+        "template": "cards/hearth-tile-card.json",
+        "size": {
+          "columns": 6,
+          "rows": 1
+        },
+        "settings": [
+          {
+            "key": "entity",
+            "type": "entity",
+            "name": "Entity"
+          },
+          {
+            "key": "title",
+            "type": "text",
+            "name": "Title (optional)",
+            "placeholder": "Defaults to entity name"
+          },
+          {
+            "key": "icon",
+            "type": "icon",
+            "name": "Icon (optional)",
+            "default": ""
+          },
+          {
+            "key": "layout",
+            "type": "select",
+            "name": "Layout",
+            "default": "horizontal",
+            "options": [
+              {
+                "value": "horizontal",
+                "label": "Horizontal"
+              },
+              {
+                "value": "vertical",
+                "label": "Vertical"
+              }
+            ]
+          },
+          {
+            "key": "show_icon",
+            "type": "switch",
+            "name": "Show icon",
+            "default": true
+          },
+          {
+            "key": "show_state",
+            "type": "switch",
+            "name": "Show state",
+            "default": true
+          },
+          {
+            "key": "show_progress",
+            "type": "switch",
+            "name": "Show level progress bar",
+            "default": true
+          },
+          {
+            "key": "color_variant",
+            "type": "select",
+            "name": "Color variant",
+            "default": "default",
+            "options": [
+              {
+                "value": "default",
+                "label": "Default (Theme)"
+              },
+              {
+                "value": "primary",
+                "label": "Primary (Accent)"
+              },
+              {
+                "value": "success",
+                "label": "Success"
+              },
+              {
+                "value": "warning",
+                "label": "Warning"
+              },
+              {
+                "value": "danger",
+                "label": "Danger"
+              },
+              {
+                "value": "info",
+                "label": "Info"
+              },
+              {
+                "value": "plum",
+                "label": "Plum"
+              },
+              {
+                "value": "muted",
+                "label": "Muted (Neutral)"
+              },
+              {
+                "value": "primary_solid",
+                "label": "Primary (Solid)"
+              },
+              {
+                "value": "success_solid",
+                "label": "Success (Solid)"
+              },
+              {
+                "value": "warning_solid",
+                "label": "Warning (Solid)"
+              },
+              {
+                "value": "danger_solid",
+                "label": "Danger (Solid)"
+              },
+              {
+                "value": "info_solid",
+                "label": "Info (Solid)"
+              }
+            ]
+          },
+          {
+            "key": "state_colors",
+            "type": "list",
+            "name": "Variants by state",
+            "addTitle": "Add state rule",
+            "maxItems": 16,
+            "duplicate": true,
+            "row": {
+              "title": "variant",
+              "subtitle": [
+                "value",
+                "entity"
+              ]
+            },
+            "fields": [
+              {
+                "key": "entity",
+                "type": "entity",
+                "title": "Entity (optional, defaults to card entity)"
+              },
+              {
+                "key": "condition",
+                "type": "select",
+                "title": "Condition",
+                "default": "State equals",
+                "options": [
+                  "State equals",
+                  "State not equals",
+                  "Above",
+                  "Below"
+                ]
+              },
+              {
+                "key": "value",
+                "type": "string",
+                "title": "State or threshold value",
+                "required": true
+              },
+              {
+                "key": "variant",
+                "type": "select",
+                "title": "Color variant",
+                "default": "Success",
+                "options": [
+                  "Primary",
+                  "Success",
+                  "Warning",
+                  "Danger",
+                  "Info",
+                  "Plum",
+                  "Muted",
+                  "Default",
+                  "Primary Solid",
+                  "Success Solid",
+                  "Warning Solid",
+                  "Danger Solid",
+                  "Info Solid"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "icon_size",
             "type": "number",
-            "name": "Text scale (%)",
+            "name": "Icon size (dp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 72,
+            "step": 2
+          },
+          {
+            "key": "title_size",
+            "type": "number",
+            "name": "Title size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 48,
+            "step": 1
+          },
+          {
+            "key": "state_size",
+            "type": "number",
+            "name": "State size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 36,
+            "step": 1
+          },
+          {
+            "key": "text_align",
+            "type": "select",
+            "name": "Text alignment",
+            "default": "start",
+            "options": [
+              {
+                "value": "start",
+                "label": "Left"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "end",
+                "label": "Right"
+              }
+            ]
+          },
+          {
+            "key": "vertical_align",
+            "type": "select",
+            "name": "Vertical alignment",
+            "default": "center",
+            "options": [
+              {
+                "value": "start",
+                "label": "Top"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "end",
+                "label": "Bottom"
+              }
+            ]
+          },
+          {
+            "key": "text_weight",
+            "type": "select",
+            "name": "Text weight",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "light",
+                "label": "Light"
+              },
+              {
+                "value": "medium",
+                "label": "Medium"
+              },
+              {
+                "value": "semibold",
+                "label": "Semibold"
+              },
+              {
+                "value": "bold",
+                "label": "Bold"
+              }
+            ]
+          },
+          {
+            "key": "max_lines",
+            "type": "select",
+            "name": "Max lines",
+            "default": "1",
+            "options": [
+              {
+                "value": "1",
+                "label": "1 line"
+              },
+              {
+                "value": "2",
+                "label": "2 lines"
+              },
+              {
+                "value": "3",
+                "label": "3 lines"
+              },
+              {
+                "value": "0",
+                "label": "Unlimited"
+              }
+            ]
+          },
+          {
+            "key": "line_height",
+            "type": "select",
+            "name": "Line height",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "1.0",
+                "label": "Tight (1.0)"
+              },
+              {
+                "value": "1.15",
+                "label": "Compact (1.15)"
+              },
+              {
+                "value": "1.3",
+                "label": "Normal (1.3)"
+              },
+              {
+                "value": "1.5",
+                "label": "Relaxed (1.5)"
+              },
+              {
+                "value": "1.75",
+                "label": "Loose (1.75)"
+              }
+            ]
+          },
+          {
+            "key": "letter_spacing",
+            "type": "select",
+            "name": "Letter spacing",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "-0.5",
+                "label": "Tight (-0.5)"
+              },
+              {
+                "value": "0",
+                "label": "Normal (0)"
+              },
+              {
+                "value": "0.5",
+                "label": "Wide (+0.5)"
+              },
+              {
+                "value": "1.0",
+                "label": "Wider (+1.0)"
+              },
+              {
+                "value": "1.5",
+                "label": "Extra wide (+1.5)"
+              },
+              {
+                "value": "2.0",
+                "label": "Display (+2.0)"
+              }
+            ]
+          },
+          {
+            "key": "padding",
+            "type": "number",
+            "name": "Padding (dp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 32,
+            "step": 2
+          }
+        ]
+      },
+      {
+        "key": "button",
+        "name": "Hearth UI - Button",
+        "description": "Customizable tactile button with layout, typography, alignment, semantic color variants, and state rules.",
+        "icon": "mdi:gesture-tap-button",
+        "group": "controls",
+        "template": "cards/hearth-button-card.json",
+        "size": {
+          "columns": 3,
+          "rows": 2
+        },
+        "settings": [
+          {
+            "key": "entity",
+            "type": "entity",
+            "name": "Entity"
+          },
+          {
+            "key": "title",
+            "type": "text",
+            "name": "Title (optional)",
+            "placeholder": "Defaults to entity name"
+          },
+          {
+            "key": "icon",
+            "type": "icon",
+            "name": "Icon (optional)",
+            "default": ""
+          },
+          {
+            "key": "layout",
+            "type": "select",
+            "name": "Layout",
+            "default": "vertical",
+            "options": [
+              {
+                "value": "vertical",
+                "label": "Vertical (centered)"
+              },
+              {
+                "value": "horizontal",
+                "label": "Horizontal"
+              }
+            ]
+          },
+          {
+            "key": "show_icon",
+            "type": "switch",
+            "name": "Show icon",
+            "default": true
+          },
+          {
+            "key": "show_state",
+            "type": "switch",
+            "name": "Show state",
+            "default": false
+          },
+          {
+            "key": "color_variant",
+            "type": "select",
+            "name": "Color variant",
+            "default": "default",
+            "options": [
+              {
+                "value": "default",
+                "label": "Default (Theme)"
+              },
+              {
+                "value": "primary",
+                "label": "Primary (Accent)"
+              },
+              {
+                "value": "success",
+                "label": "Success"
+              },
+              {
+                "value": "warning",
+                "label": "Warning"
+              },
+              {
+                "value": "danger",
+                "label": "Danger"
+              },
+              {
+                "value": "info",
+                "label": "Info"
+              },
+              {
+                "value": "plum",
+                "label": "Plum"
+              },
+              {
+                "value": "muted",
+                "label": "Muted (Neutral)"
+              },
+              {
+                "value": "primary_solid",
+                "label": "Primary (Solid)"
+              },
+              {
+                "value": "success_solid",
+                "label": "Success (Solid)"
+              },
+              {
+                "value": "warning_solid",
+                "label": "Warning (Solid)"
+              },
+              {
+                "value": "danger_solid",
+                "label": "Danger (Solid)"
+              },
+              {
+                "value": "info_solid",
+                "label": "Info (Solid)"
+              }
+            ]
+          },
+          {
+            "key": "state_colors",
+            "type": "list",
+            "name": "Variants by state",
+            "addTitle": "Add state rule",
+            "maxItems": 16,
+            "duplicate": true,
+            "row": {
+              "title": "variant",
+              "subtitle": [
+                "value",
+                "entity"
+              ]
+            },
+            "fields": [
+              {
+                "key": "entity",
+                "type": "entity",
+                "title": "Entity (optional, defaults to card entity)"
+              },
+              {
+                "key": "condition",
+                "type": "select",
+                "title": "Condition",
+                "default": "State equals",
+                "options": [
+                  "State equals",
+                  "State not equals",
+                  "Above",
+                  "Below"
+                ]
+              },
+              {
+                "key": "value",
+                "type": "string",
+                "title": "State or threshold value",
+                "required": true
+              },
+              {
+                "key": "variant",
+                "type": "select",
+                "title": "Color variant",
+                "default": "Success",
+                "options": [
+                  "Primary",
+                  "Success",
+                  "Warning",
+                  "Danger",
+                  "Info",
+                  "Plum",
+                  "Muted",
+                  "Default",
+                  "Primary Solid",
+                  "Success Solid",
+                  "Warning Solid",
+                  "Danger Solid",
+                  "Info Solid"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "icon_size",
+            "type": "number",
+            "name": "Icon size (dp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 72,
+            "step": 2
+          },
+          {
+            "key": "title_size",
+            "type": "number",
+            "name": "Title size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 48,
+            "step": 1
+          },
+          {
+            "key": "state_size",
+            "type": "number",
+            "name": "State size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 36,
+            "step": 1
+          },
+          {
+            "key": "text_align",
+            "type": "select",
+            "name": "Text alignment",
+            "default": "center",
+            "options": [
+              {
+                "value": "start",
+                "label": "Left"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "end",
+                "label": "Right"
+              }
+            ]
+          },
+          {
+            "key": "vertical_align",
+            "type": "select",
+            "name": "Vertical alignment",
+            "default": "center",
+            "options": [
+              {
+                "value": "start",
+                "label": "Top"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "end",
+                "label": "Bottom"
+              }
+            ]
+          },
+          {
+            "key": "text_weight",
+            "type": "select",
+            "name": "Text weight",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "light",
+                "label": "Light"
+              },
+              {
+                "value": "medium",
+                "label": "Medium"
+              },
+              {
+                "value": "semibold",
+                "label": "Semibold"
+              },
+              {
+                "value": "bold",
+                "label": "Bold"
+              }
+            ]
+          },
+          {
+            "key": "max_lines",
+            "type": "select",
+            "name": "Max lines",
+            "default": "2",
+            "options": [
+              {
+                "value": "1",
+                "label": "1 line"
+              },
+              {
+                "value": "2",
+                "label": "2 lines"
+              },
+              {
+                "value": "3",
+                "label": "3 lines"
+              },
+              {
+                "value": "0",
+                "label": "Unlimited"
+              }
+            ]
+          },
+          {
+            "key": "line_height",
+            "type": "select",
+            "name": "Line height",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "1.0",
+                "label": "Tight (1.0)"
+              },
+              {
+                "value": "1.15",
+                "label": "Compact (1.15)"
+              },
+              {
+                "value": "1.3",
+                "label": "Normal (1.3)"
+              },
+              {
+                "value": "1.5",
+                "label": "Relaxed (1.5)"
+              },
+              {
+                "value": "1.75",
+                "label": "Loose (1.75)"
+              }
+            ]
+          },
+          {
+            "key": "letter_spacing",
+            "type": "select",
+            "name": "Letter spacing",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "-0.5",
+                "label": "Tight (-0.5)"
+              },
+              {
+                "value": "0",
+                "label": "Normal (0)"
+              },
+              {
+                "value": "0.5",
+                "label": "Wide (+0.5)"
+              },
+              {
+                "value": "1.0",
+                "label": "Wider (+1.0)"
+              },
+              {
+                "value": "1.5",
+                "label": "Extra wide (+1.5)"
+              },
+              {
+                "value": "2.0",
+                "label": "Display (+2.0)"
+              }
+            ]
+          },
+          {
+            "key": "padding",
+            "type": "number",
+            "name": "Padding (dp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 32,
+            "step": 2
+          }
+        ]
+      },
+      {
+        "key": "heading",
+        "name": "Hearth UI - Heading",
+        "description": "Section heading with icon, subtitle, badge, surface style, typography, and semantic color variants.",
+        "icon": "mdi:format-header-1",
+        "group": "layout",
+        "template": "cards/hearth-heading-card.json",
+        "size": {
+          "columns": 12,
+          "rows": 1
+        },
+        "settings": [
+          {
+            "key": "heading",
+            "type": "text",
+            "name": "Heading",
+            "placeholder": "Section title"
+          },
+          {
+            "key": "subtitle",
+            "type": "text",
+            "name": "Subtitle (optional)",
+            "placeholder": "Hidden when empty"
+          },
+          {
+            "key": "badge",
+            "type": "text",
+            "name": "Right badge (optional, supports {{ }})",
+            "placeholder": "Hidden when empty"
+          },
+          {
+            "key": "icon",
+            "type": "icon",
+            "name": "Icon (optional)",
+            "default": ""
+          },
+          {
+            "key": "show_icon",
+            "type": "switch",
+            "name": "Show icon",
+            "default": true
+          },
+          {
+            "key": "surface_style",
+            "type": "select",
+            "name": "Surface style",
+            "default": "none",
+            "options": [
+              {
+                "value": "none",
+                "label": "None (transparent)"
+              },
+              {
+                "value": "divider",
+                "label": "Bottom divider"
+              },
+              {
+                "value": "pill",
+                "label": "Pill surface"
+              },
+              {
+                "value": "card",
+                "label": "Card surface"
+              }
+            ]
+          },
+          {
+            "key": "color_variant",
+            "type": "select",
+            "name": "Color variant",
+            "default": "default",
+            "options": [
+              {
+                "value": "default",
+                "label": "Default (Theme)"
+              },
+              {
+                "value": "primary",
+                "label": "Primary (Accent)"
+              },
+              {
+                "value": "success",
+                "label": "Success"
+              },
+              {
+                "value": "warning",
+                "label": "Warning"
+              },
+              {
+                "value": "danger",
+                "label": "Danger"
+              },
+              {
+                "value": "info",
+                "label": "Info"
+              },
+              {
+                "value": "plum",
+                "label": "Plum"
+              },
+              {
+                "value": "muted",
+                "label": "Muted (Neutral)"
+              },
+              {
+                "value": "primary_solid",
+                "label": "Primary (Solid)"
+              },
+              {
+                "value": "success_solid",
+                "label": "Success (Solid)"
+              },
+              {
+                "value": "warning_solid",
+                "label": "Warning (Solid)"
+              },
+              {
+                "value": "danger_solid",
+                "label": "Danger (Solid)"
+              },
+              {
+                "value": "info_solid",
+                "label": "Info (Solid)"
+              }
+            ]
+          },
+          {
+            "key": "state_colors",
+            "type": "list",
+            "name": "Variants by state",
+            "addTitle": "Add state rule",
+            "maxItems": 16,
+            "duplicate": true,
+            "row": {
+              "title": "variant",
+              "subtitle": [
+                "value",
+                "entity"
+              ]
+            },
+            "fields": [
+              {
+                "key": "entity",
+                "type": "entity",
+                "title": "Entity",
+                "required": true
+              },
+              {
+                "key": "condition",
+                "type": "select",
+                "title": "Condition",
+                "default": "State equals",
+                "options": [
+                  "State equals",
+                  "State not equals",
+                  "Above",
+                  "Below"
+                ]
+              },
+              {
+                "key": "value",
+                "type": "string",
+                "title": "State or threshold value",
+                "required": true
+              },
+              {
+                "key": "variant",
+                "type": "select",
+                "title": "Color variant",
+                "default": "Success",
+                "options": [
+                  "Primary",
+                  "Success",
+                  "Warning",
+                  "Danger",
+                  "Info",
+                  "Plum",
+                  "Muted",
+                  "Default",
+                  "Primary Solid",
+                  "Success Solid",
+                  "Warning Solid",
+                  "Danger Solid",
+                  "Info Solid"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "icon_size",
+            "type": "number",
+            "name": "Icon size (dp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 48,
+            "step": 2
+          },
+          {
+            "key": "title_size",
+            "type": "number",
+            "name": "Heading size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 56,
+            "step": 1
+          },
+          {
+            "key": "subtitle_size",
+            "type": "number",
+            "name": "Subtitle size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 36,
+            "step": 1
+          },
+          {
+            "key": "text_align",
+            "type": "select",
+            "name": "Text alignment",
+            "default": "start",
+            "options": [
+              {
+                "value": "start",
+                "label": "Left"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "end",
+                "label": "Right"
+              }
+            ]
+          },
+          {
+            "key": "vertical_align",
+            "type": "select",
+            "name": "Vertical alignment",
+            "default": "center",
+            "options": [
+              {
+                "value": "start",
+                "label": "Top"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "end",
+                "label": "Bottom"
+              }
+            ]
+          },
+          {
+            "key": "text_weight",
+            "type": "select",
+            "name": "Text weight",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "light",
+                "label": "Light"
+              },
+              {
+                "value": "medium",
+                "label": "Medium"
+              },
+              {
+                "value": "semibold",
+                "label": "Semibold"
+              },
+              {
+                "value": "bold",
+                "label": "Bold"
+              }
+            ]
+          },
+          {
+            "key": "max_lines",
+            "type": "select",
+            "name": "Max lines",
+            "default": "1",
+            "options": [
+              {
+                "value": "1",
+                "label": "1 line"
+              },
+              {
+                "value": "2",
+                "label": "2 lines"
+              },
+              {
+                "value": "3",
+                "label": "3 lines"
+              },
+              {
+                "value": "0",
+                "label": "Unlimited"
+              }
+            ]
+          },
+          {
+            "key": "line_height",
+            "type": "select",
+            "name": "Line height",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "1.0",
+                "label": "Tight (1.0)"
+              },
+              {
+                "value": "1.15",
+                "label": "Compact (1.15)"
+              },
+              {
+                "value": "1.3",
+                "label": "Normal (1.3)"
+              },
+              {
+                "value": "1.5",
+                "label": "Relaxed (1.5)"
+              },
+              {
+                "value": "1.75",
+                "label": "Loose (1.75)"
+              }
+            ]
+          },
+          {
+            "key": "letter_spacing",
+            "type": "select",
+            "name": "Letter spacing",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "-0.5",
+                "label": "Tight (-0.5)"
+              },
+              {
+                "value": "0",
+                "label": "Normal (0)"
+              },
+              {
+                "value": "0.5",
+                "label": "Wide (+0.5)"
+              },
+              {
+                "value": "1.0",
+                "label": "Wider (+1.0)"
+              },
+              {
+                "value": "1.5",
+                "label": "Extra wide (+1.5)"
+              },
+              {
+                "value": "2.0",
+                "label": "Display (+2.0)"
+              }
+            ]
+          },
+          {
+            "key": "padding",
+            "type": "number",
+            "name": "Padding (dp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 32,
+            "step": 2
+          }
+        ]
+      },
+      {
+        "key": "sensor",
+        "name": "Hearth UI - Sensor",
+        "description": "Sensor value card with unit, decimals, optional gauge bar, typography, semantic variants, and state rules.",
+        "icon": "mdi:gauge",
+        "group": "information",
+        "template": "cards/hearth-sensor.json",
+        "size": {
+          "columns": 6,
+          "rows": 2
+        },
+        "settings": [
+          {
+            "key": "entity",
+            "type": "entity",
+            "name": "Sensor entity",
+            "domains": [
+              "sensor",
+              "binary_sensor",
+              "number",
+              "input_number",
+              "counter"
+            ]
+          },
+          {
+            "key": "title",
+            "type": "text",
+            "name": "Title (optional)",
+            "placeholder": "Defaults to entity name"
+          },
+          {
+            "key": "icon",
+            "type": "icon",
+            "name": "Icon (optional)",
+            "default": ""
+          },
+          {
+            "key": "layout",
+            "type": "select",
+            "name": "Layout",
+            "default": "stacked",
+            "options": [
+              {
+                "value": "stacked",
+                "label": "Stacked (vertical)"
+              },
+              {
+                "value": "compact",
+                "label": "Compact (horizontal)"
+              }
+            ]
+          },
+          {
+            "key": "show_icon",
+            "type": "switch",
+            "name": "Show icon",
+            "default": true
+          },
+          {
+            "key": "show_unit",
+            "type": "switch",
+            "name": "Show unit",
+            "default": true
+          },
+          {
+            "key": "decimals",
+            "type": "select",
+            "name": "Decimal places",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto (raw)"
+              },
+              {
+                "value": "0",
+                "label": "0 decimals"
+              },
+              {
+                "value": "1",
+                "label": "1 decimal"
+              },
+              {
+                "value": "2",
+                "label": "2 decimals"
+              }
+            ]
+          },
+          {
+            "key": "subtitle_mode",
+            "type": "select",
+            "name": "Subtitle",
+            "default": "none",
+            "options": [
+              {
+                "value": "none",
+                "label": "Hidden"
+              },
+              {
+                "value": "last_changed",
+                "label": "Last changed"
+              },
+              {
+                "value": "custom",
+                "label": "Custom text"
+              }
+            ]
+          },
+          {
+            "key": "subtitle",
+            "type": "text",
+            "name": "Custom subtitle",
+            "placeholder": "Shown when Subtitle is Custom text"
+          },
+          {
+            "key": "show_bar",
+            "type": "switch",
+            "name": "Show gauge bar",
+            "default": false
+          },
+          {
+            "key": "bar_min",
+            "type": "number",
+            "name": "Gauge minimum",
+            "default": 0,
+            "min": -1000,
+            "max": 10000,
+            "step": 1
+          },
+          {
+            "key": "bar_max",
+            "type": "number",
+            "name": "Gauge maximum",
             "default": 100,
-            "min": 70,
-            "max": 250,
-            "step": 5
+            "min": -1000,
+            "max": 100000,
+            "step": 1
+          },
+          {
+            "key": "color_variant",
+            "type": "select",
+            "name": "Color variant",
+            "default": "default",
+            "options": [
+              {
+                "value": "default",
+                "label": "Default (Theme)"
+              },
+              {
+                "value": "primary",
+                "label": "Primary (Accent)"
+              },
+              {
+                "value": "success",
+                "label": "Success"
+              },
+              {
+                "value": "warning",
+                "label": "Warning"
+              },
+              {
+                "value": "danger",
+                "label": "Danger"
+              },
+              {
+                "value": "info",
+                "label": "Info"
+              },
+              {
+                "value": "plum",
+                "label": "Plum"
+              },
+              {
+                "value": "muted",
+                "label": "Muted (Neutral)"
+              },
+              {
+                "value": "primary_solid",
+                "label": "Primary (Solid)"
+              },
+              {
+                "value": "success_solid",
+                "label": "Success (Solid)"
+              },
+              {
+                "value": "warning_solid",
+                "label": "Warning (Solid)"
+              },
+              {
+                "value": "danger_solid",
+                "label": "Danger (Solid)"
+              },
+              {
+                "value": "info_solid",
+                "label": "Info (Solid)"
+              }
+            ]
+          },
+          {
+            "key": "state_colors",
+            "type": "list",
+            "name": "Variants by state",
+            "addTitle": "Add state rule",
+            "maxItems": 16,
+            "duplicate": true,
+            "row": {
+              "title": "variant",
+              "subtitle": [
+                "value",
+                "entity"
+              ]
+            },
+            "fields": [
+              {
+                "key": "entity",
+                "type": "entity",
+                "title": "Entity (optional, defaults to card entity)"
+              },
+              {
+                "key": "condition",
+                "type": "select",
+                "title": "Condition",
+                "default": "Above",
+                "options": [
+                  "State equals",
+                  "State not equals",
+                  "Above",
+                  "Below"
+                ]
+              },
+              {
+                "key": "value",
+                "type": "string",
+                "title": "State or threshold value",
+                "required": true
+              },
+              {
+                "key": "variant",
+                "type": "select",
+                "title": "Color variant",
+                "default": "Warning",
+                "options": [
+                  "Primary",
+                  "Success",
+                  "Warning",
+                  "Danger",
+                  "Info",
+                  "Plum",
+                  "Muted",
+                  "Default",
+                  "Primary Solid",
+                  "Success Solid",
+                  "Warning Solid",
+                  "Danger Solid",
+                  "Info Solid"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "icon_size",
+            "type": "number",
+            "name": "Icon size (dp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 64,
+            "step": 2
+          },
+          {
+            "key": "title_size",
+            "type": "number",
+            "name": "Title size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 48,
+            "step": 1
+          },
+          {
+            "key": "value_size",
+            "type": "number",
+            "name": "Value size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 72,
+            "step": 2
+          },
+          {
+            "key": "text_align",
+            "type": "select",
+            "name": "Text alignment",
+            "default": "start",
+            "options": [
+              {
+                "value": "start",
+                "label": "Left"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "end",
+                "label": "Right"
+              }
+            ]
+          },
+          {
+            "key": "vertical_align",
+            "type": "select",
+            "name": "Vertical alignment",
+            "default": "center",
+            "options": [
+              {
+                "value": "start",
+                "label": "Top"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "end",
+                "label": "Bottom"
+              }
+            ]
+          },
+          {
+            "key": "text_weight",
+            "type": "select",
+            "name": "Value weight",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "light",
+                "label": "Light"
+              },
+              {
+                "value": "medium",
+                "label": "Medium"
+              },
+              {
+                "value": "semibold",
+                "label": "Semibold"
+              },
+              {
+                "value": "bold",
+                "label": "Bold"
+              }
+            ]
+          },
+          {
+            "key": "max_lines",
+            "type": "select",
+            "name": "Title max lines",
+            "default": "1",
+            "options": [
+              {
+                "value": "1",
+                "label": "1 line"
+              },
+              {
+                "value": "2",
+                "label": "2 lines"
+              },
+              {
+                "value": "3",
+                "label": "3 lines"
+              },
+              {
+                "value": "0",
+                "label": "Unlimited"
+              }
+            ]
+          },
+          {
+            "key": "line_height",
+            "type": "select",
+            "name": "Line height",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "1.0",
+                "label": "Tight (1.0)"
+              },
+              {
+                "value": "1.15",
+                "label": "Compact (1.15)"
+              },
+              {
+                "value": "1.3",
+                "label": "Normal (1.3)"
+              },
+              {
+                "value": "1.5",
+                "label": "Relaxed (1.5)"
+              },
+              {
+                "value": "1.75",
+                "label": "Loose (1.75)"
+              }
+            ]
+          },
+          {
+            "key": "letter_spacing",
+            "type": "select",
+            "name": "Letter spacing",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "-0.5",
+                "label": "Tight (-0.5)"
+              },
+              {
+                "value": "0",
+                "label": "Normal (0)"
+              },
+              {
+                "value": "0.5",
+                "label": "Wide (+0.5)"
+              },
+              {
+                "value": "1.0",
+                "label": "Wider (+1.0)"
+              },
+              {
+                "value": "1.5",
+                "label": "Extra wide (+1.5)"
+              },
+              {
+                "value": "2.0",
+                "label": "Display (+2.0)"
+              }
+            ]
+          },
+          {
+            "key": "padding",
+            "type": "number",
+            "name": "Padding (dp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 32,
+            "step": 2
+          }
+        ]
+      },
+      {
+        "key": "text-template",
+        "name": "Hearth UI - Text & Template",
+        "description": "Free text or Home Assistant template card with typography, alignment, and semantic color variants.",
+        "icon": "mdi:text-box-outline",
+        "group": "layout",
+        "template": "cards/hearth-text-template.json",
+        "size": {
+          "columns": 12,
+          "rows": "auto"
+        },
+        "settings": [
+          {
+            "key": "title",
+            "type": "text",
+            "name": "Title (optional)",
+            "placeholder": "Hidden when empty"
+          },
+          {
+            "key": "content",
+            "type": "template",
+            "name": "Text / HA template",
+            "placeholder": "Plain text or {{ states('sensor.example') }}"
+          },
+          {
+            "key": "icon",
+            "type": "icon",
+            "name": "Icon (optional)",
+            "default": ""
+          },
+          {
+            "key": "show_icon",
+            "type": "switch",
+            "name": "Show icon",
+            "default": true
+          },
+          {
+            "key": "color_variant",
+            "type": "select",
+            "name": "Color variant",
+            "default": "default",
+            "options": [
+              {
+                "value": "default",
+                "label": "Default (Theme)"
+              },
+              {
+                "value": "primary",
+                "label": "Primary (Accent)"
+              },
+              {
+                "value": "success",
+                "label": "Success"
+              },
+              {
+                "value": "warning",
+                "label": "Warning"
+              },
+              {
+                "value": "danger",
+                "label": "Danger"
+              },
+              {
+                "value": "info",
+                "label": "Info"
+              },
+              {
+                "value": "plum",
+                "label": "Plum"
+              },
+              {
+                "value": "muted",
+                "label": "Muted (Neutral)"
+              },
+              {
+                "value": "primary_solid",
+                "label": "Primary (Solid)"
+              },
+              {
+                "value": "success_solid",
+                "label": "Success (Solid)"
+              },
+              {
+                "value": "warning_solid",
+                "label": "Warning (Solid)"
+              },
+              {
+                "value": "danger_solid",
+                "label": "Danger (Solid)"
+              },
+              {
+                "value": "info_solid",
+                "label": "Info (Solid)"
+              }
+            ]
+          },
+          {
+            "key": "state_colors",
+            "type": "list",
+            "name": "Variants by state",
+            "addTitle": "Add state rule",
+            "maxItems": 16,
+            "duplicate": true,
+            "row": {
+              "title": "variant",
+              "subtitle": [
+                "value",
+                "entity"
+              ]
+            },
+            "fields": [
+              {
+                "key": "entity",
+                "type": "entity",
+                "title": "Entity",
+                "required": true
+              },
+              {
+                "key": "condition",
+                "type": "select",
+                "title": "Condition",
+                "default": "State equals",
+                "options": [
+                  "State equals",
+                  "State not equals",
+                  "Above",
+                  "Below"
+                ]
+              },
+              {
+                "key": "value",
+                "type": "string",
+                "title": "State or threshold value",
+                "required": true
+              },
+              {
+                "key": "variant",
+                "type": "select",
+                "title": "Color variant",
+                "default": "Success",
+                "options": [
+                  "Primary",
+                  "Success",
+                  "Warning",
+                  "Danger",
+                  "Info",
+                  "Plum",
+                  "Muted",
+                  "Default",
+                  "Primary Solid",
+                  "Success Solid",
+                  "Warning Solid",
+                  "Danger Solid",
+                  "Info Solid"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "icon_size",
+            "type": "number",
+            "name": "Icon size (dp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 48,
+            "step": 2
+          },
+          {
+            "key": "title_size",
+            "type": "number",
+            "name": "Title size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 48,
+            "step": 1
+          },
+          {
+            "key": "body_size",
+            "type": "number",
+            "name": "Text size (sp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 48,
+            "step": 1
+          },
+          {
+            "key": "text_align",
+            "type": "select",
+            "name": "Text alignment",
+            "default": "start",
+            "options": [
+              {
+                "value": "start",
+                "label": "Left"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "end",
+                "label": "Right"
+              }
+            ]
+          },
+          {
+            "key": "vertical_align",
+            "type": "select",
+            "name": "Vertical alignment",
+            "default": "start",
+            "options": [
+              {
+                "value": "start",
+                "label": "Top"
+              },
+              {
+                "value": "center",
+                "label": "Center"
+              },
+              {
+                "value": "end",
+                "label": "Bottom"
+              }
+            ]
+          },
+          {
+            "key": "text_weight",
+            "type": "select",
+            "name": "Text weight",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "light",
+                "label": "Light"
+              },
+              {
+                "value": "medium",
+                "label": "Medium"
+              },
+              {
+                "value": "semibold",
+                "label": "Semibold"
+              },
+              {
+                "value": "bold",
+                "label": "Bold"
+              }
+            ]
+          },
+          {
+            "key": "max_lines",
+            "type": "select",
+            "name": "Max lines",
+            "default": "0",
+            "options": [
+              {
+                "value": "0",
+                "label": "Unlimited"
+              },
+              {
+                "value": "1",
+                "label": "1 line"
+              },
+              {
+                "value": "2",
+                "label": "2 lines"
+              },
+              {
+                "value": "3",
+                "label": "3 lines"
+              }
+            ]
+          },
+          {
+            "key": "line_height",
+            "type": "select",
+            "name": "Line height",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto (1.3)"
+              },
+              {
+                "value": "1.0",
+                "label": "Tight (1.0)"
+              },
+              {
+                "value": "1.15",
+                "label": "Compact (1.15)"
+              },
+              {
+                "value": "1.3",
+                "label": "Normal (1.3)"
+              },
+              {
+                "value": "1.5",
+                "label": "Relaxed (1.5)"
+              },
+              {
+                "value": "1.75",
+                "label": "Loose (1.75)"
+              }
+            ]
+          },
+          {
+            "key": "letter_spacing",
+            "type": "select",
+            "name": "Letter spacing",
+            "default": "auto",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Auto"
+              },
+              {
+                "value": "-0.5",
+                "label": "Tight (-0.5)"
+              },
+              {
+                "value": "0",
+                "label": "Normal (0)"
+              },
+              {
+                "value": "0.5",
+                "label": "Wide (+0.5)"
+              },
+              {
+                "value": "1.0",
+                "label": "Wider (+1.0)"
+              },
+              {
+                "value": "1.5",
+                "label": "Extra wide (+1.5)"
+              },
+              {
+                "value": "2.0",
+                "label": "Display (+2.0)"
+              }
+            ]
+          },
+          {
+            "key": "padding",
+            "type": "number",
+            "name": "Padding (dp, 0 = Auto)",
+            "default": 0,
+            "min": 0,
+            "max": 32,
+            "step": 2
           }
         ]
       }
     ]
   },
   "settings": [
+    {
+      "key": "language",
+      "type": "select",
+      "title": "Language",
+      "default": "Auto",
+      "options": [
+        "Auto",
+        "English",
+        "Français"
+      ],
+      "group": "General",
+      "description": "Display language for Hearth UI cards, clock date, modals, and Voice Skin. Auto follows Kiosk Satellite / device locale and Home Assistant language."
+    },
     {
       "key": "voicePalette",
       "type": "select",

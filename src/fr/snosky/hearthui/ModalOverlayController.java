@@ -28,7 +28,8 @@ import me.jxl.kiosk.plugins.PluginHost;
  * </ul>
  */
 final class ModalOverlayController {
-    private static final String OVERLAY_KEY = "hearth-modal";
+    static final String OVERLAY_KEY = "hearth_modal";
+    static final String DISCOVER_SUB_KEY = "modal_discover";
 
     private enum ActiveModal {
         NONE, DROPDOWN, ALARM, CLIMATE
@@ -44,6 +45,12 @@ final class ModalOverlayController {
     private ActiveModal activeModal = ActiveModal.NONE;
     private final Set<String> subscribedEntities = new HashSet<>();
 
+    // Pending one-shot entity discovery via render_template
+    private int discoveryGeneration;
+    private String pendingDiscoveryAction = "";
+    private String[] pendingDiscoveryDomains;
+    private DiscoveredEntityHandler pendingDiscoveryHandler;
+
     // Dropdown state
     private String dropdownEntityId = "";
     private String dropdownTitle = "";
@@ -54,7 +61,10 @@ final class ModalOverlayController {
     // Alarm keypad state
     private String alarmEntityId = "";
     private String alarmPauseEntityId = "";
-    private String alarmOpeningsEntityId = "";
+    private final List<String> alarmOpeningEntityIds = new ArrayList<>();
+    private final Map<String, Boolean> alarmOpeningStates = new HashMap<>();
+    private final Map<String, String> alarmOpeningLabels = new HashMap<>();
+    private List<String> alarmOpenSensorLabels = Collections.emptyList();
     private String alarmState = "disarmed";
     private boolean alarmPauseOn;
     private boolean alarmOpeningsOpen;
@@ -101,26 +111,76 @@ final class ModalOverlayController {
         return activeModal != ActiveModal.NONE;
     }
 
-    synchronized void openDropdown(String entityId) {
-        if (host == null || !isValidEntityId(entityId)) return;
+    private interface DiscoveredEntityHandler {
+        void onFound(String entityId, Map<?, ?> snapshot);
+    }
+
+    synchronized boolean openDropdown(String entityId) {
+        if (host == null) return false;
+        if (!isValidEntityId(entityId)) {
+            discoverFirstEntity(
+                new String[] { "input_select", "select" },
+                "openDropdown",
+                (foundId, snap) -> openDropdownForEntity(foundId, snap)
+            );
+            return false;
+        }
+        return openDropdownForEntity(entityId.trim(), null);
+    }
+
+    private boolean openDropdownForEntity(String entityId, Map<?, ?> initialSnapshot) {
+        if (host == null || !isValidEntityId(entityId)) return false;
         closeInternal(false);
         activeModal = ActiveModal.DROPDOWN;
         dropdownEntityId = entityId.trim();
         dropdownTitle = prettifyEntityId(dropdownEntityId);
         dropdownSelected = "";
         dropdownOptions = new ArrayList<>();
+        if (initialSnapshot != null) {
+            applyDropdownSnapshot(initialSnapshot);
+        }
 
         subscribeAndFetch(dropdownEntityId);
-        showOverlay(new DropdownFactory(), true);
+        return showOverlay(new DropdownFactory(), true, "openDropdown(" + dropdownEntityId + ")");
     }
 
-    synchronized void openAlarmKeypad(String alarmEntity, String pauseEntity, String openingsEntity) {
-        if (host == null || !isValidEntityId(alarmEntity)) return;
+    synchronized boolean openAlarmKeypad(String alarmEntity, String pauseEntity, String openingsSpec) {
+        if (host == null) return false;
+        final String cleanPause = isValidEntityId(pauseEntity) ? pauseEntity.trim() : "";
+        final List<String> cleanOpenings = parseEntityIdList(openingsSpec);
+        if (!isValidEntityId(alarmEntity)) {
+            discoverFirstEntity(
+                new String[] { "alarm_control_panel" },
+                "openAlarmKeypad",
+                (foundId, snap) -> openAlarmKeypadForEntity(foundId, cleanPause, cleanOpenings, snap)
+            );
+            return false;
+        }
+        return openAlarmKeypadForEntity(alarmEntity.trim(), cleanPause, cleanOpenings, null);
+    }
+
+    private boolean openAlarmKeypadForEntity(
+        String alarmEntity,
+        String pauseEntity,
+        List<String> openingEntities,
+        Map<?, ?> initialSnapshot
+    ) {
+        if (host == null || !isValidEntityId(alarmEntity)) return false;
         closeInternal(false);
         activeModal = ActiveModal.ALARM;
         alarmEntityId = alarmEntity.trim();
-        alarmPauseEntityId = isValidEntityId(pauseEntity) ? pauseEntity.trim() : "";
-        alarmOpeningsEntityId = isValidEntityId(openingsEntity) ? openingsEntity.trim() : "";
+        alarmPauseEntityId = pauseEntity;
+        alarmOpeningEntityIds.clear();
+        alarmOpeningStates.clear();
+        alarmOpeningLabels.clear();
+        if (openingEntities != null) {
+            for (String oid : openingEntities) {
+                alarmOpeningEntityIds.add(oid);
+                alarmOpeningStates.put(oid, Boolean.FALSE);
+                alarmOpeningLabels.put(oid, prettifyEntityId(oid));
+            }
+        }
+        alarmOpenSensorLabels = Collections.emptyList();
         alarmState = "disarmed";
         alarmPauseOn = false;
         alarmOpeningsOpen = false;
@@ -130,19 +190,42 @@ final class ModalOverlayController {
         alarmCountdownPct = 0f;
         alarmTriggerLabel = "";
         alarmDisarmRequested = false;
+        if (initialSnapshot != null) {
+            applyAlarmEntitySnapshot(alarmEntityId, initialSnapshot);
+        }
 
         subscribeAndFetch(alarmEntityId);
         if (!alarmPauseEntityId.isEmpty()) subscribeAndFetch(alarmPauseEntityId);
-        if (!alarmOpeningsEntityId.isEmpty()) subscribeAndFetch(alarmOpeningsEntityId);
-        showOverlay(new AlarmFactory(!alarmPauseEntityId.isEmpty(), !alarmOpeningsEntityId.isEmpty()), true);
+        for (String oid : alarmOpeningEntityIds) {
+            subscribeAndFetch(oid);
+        }
+        return showOverlay(
+            new AlarmFactory(!alarmPauseEntityId.isEmpty(), !alarmOpeningEntityIds.isEmpty()),
+            true,
+            "openAlarmKeypad(" + alarmEntityId + ")"
+        );
     }
 
-    synchronized void openClimate(String climateEntity, String windowEntity) {
-        if (host == null || !isValidEntityId(climateEntity)) return;
+    synchronized boolean openClimate(String climateEntity, String windowEntity) {
+        if (host == null) return false;
+        final String cleanWindow = isValidEntityId(windowEntity) ? windowEntity.trim() : "";
+        if (!isValidEntityId(climateEntity)) {
+            discoverFirstEntity(
+                new String[] { "climate" },
+                "openClimate",
+                (foundId, snap) -> openClimateForEntity(foundId, cleanWindow, snap)
+            );
+            return false;
+        }
+        return openClimateForEntity(climateEntity.trim(), cleanWindow, null);
+    }
+
+    private boolean openClimateForEntity(String climateEntity, String windowEntity, Map<?, ?> initialSnapshot) {
+        if (host == null || !isValidEntityId(climateEntity)) return false;
         closeInternal(false);
         activeModal = ActiveModal.CLIMATE;
         climateEntityId = climateEntity.trim();
-        climateWindowEntityId = isValidEntityId(windowEntity) ? windowEntity.trim() : "";
+        climateWindowEntityId = windowEntity;
         climateFriendlyName = prettifyEntityId(climateEntityId);
         climateCurrentTemp = Double.NaN;
         climateTargetTemp = 19.0;
@@ -153,13 +236,130 @@ final class ModalOverlayController {
         climateHvacAction = "";
         climateHvacModes = new ArrayList<>(Arrays.asList("heat", "off"));
         climateWindowOpen = false;
+        if (initialSnapshot != null) {
+            applyClimateEntitySnapshot(climateEntityId, initialSnapshot);
+        }
 
         subscribeAndFetch(climateEntityId);
         if (!climateWindowEntityId.isEmpty()) subscribeAndFetch(climateWindowEntityId);
-        showOverlay(new ClimateFactory(), true);
+        return showOverlay(new ClimateFactory(), true, "openClimate(" + climateEntityId + ")");
+    }
+
+    private void discoverFirstEntity(
+        final String[] domains,
+        final String actionLabel,
+        final DiscoveredEntityHandler handler
+    ) {
+        PluginHost h = this.host;
+        if (h == null || domains == null || domains.length == 0 || handler == null) return;
+
+        final int reqGen = ++discoveryGeneration;
+        pendingDiscoveryAction = actionLabel;
+        pendingDiscoveryDomains = domains;
+        pendingDiscoveryHandler = handler;
+
+        try {
+            h.haUnsubscribe(DISCOVER_SUB_KEY);
+        } catch (UnsupportedOperationException | IllegalStateException ignored) {}
+
+        String template = buildDiscoveryTemplate(domains);
+        HaServiceClient.subscribeRenderTemplate(h, DISCOVER_SUB_KEY, template, (ok, data, error) -> {
+            synchronized (ModalOverlayController.this) {
+                if (host == null || reqGen != discoveryGeneration) return;
+                if (!ok) {
+                    clearPendingDiscovery(false);
+                    String msg = actionLabel + ": could not discover entity (" + error + ")";
+                    safeLog(msg);
+                    safeStatus(msg, true);
+                }
+            }
+        });
+    }
+
+    synchronized void onDiscoverySubscriptionEvent(Map<String, Object> payload) {
+        if (host == null || pendingDiscoveryHandler == null || payload == null) return;
+        Object typeObj = payload.get("type");
+        if ("ended".equals(typeObj)) {
+            String action = pendingDiscoveryAction;
+            clearPendingDiscovery(false);
+            String msg = action + ": entity discovery ended";
+            safeLog(msg);
+            safeStatus(msg, true);
+            return;
+        }
+        if (!"event".equals(typeObj)) return;
+
+        DiscoveredEntityHandler handler = pendingDiscoveryHandler;
+        String[] domains = pendingDiscoveryDomains;
+        String action = pendingDiscoveryAction;
+        clearPendingDiscovery(true);
+
+        String foundId = extractTemplateResult(payload.get("event"));
+        if (isValidEntityId(foundId) && matchingDomainIndex(foundId, domains) >= 0) {
+            handler.onFound(foundId, null);
+        } else {
+            String msg = action + ": no matching Home Assistant entity found";
+            safeLog(msg);
+            safeStatus(msg, true);
+        }
+    }
+
+    private void clearPendingDiscovery(boolean unsubscribe) {
+        pendingDiscoveryAction = "";
+        pendingDiscoveryDomains = null;
+        pendingDiscoveryHandler = null;
+        if (unsubscribe && host != null) {
+            try {
+                host.haUnsubscribe(DISCOVER_SUB_KEY);
+            } catch (UnsupportedOperationException | IllegalStateException ignored) {}
+        }
+    }
+
+    static String buildDiscoveryTemplate(String[] domains) {
+        StringBuilder itemsExpr = new StringBuilder();
+        for (int i = 0; i < domains.length; i++) {
+            if (i > 0) itemsExpr.append(" + ");
+            itemsExpr.append("(states.").append(domains[i]).append(" | list)");
+        }
+        return "{% set all = " + itemsExpr
+            + " %}{% set avail = all | rejectattr('state','in',['unavailable','unknown']) | map(attribute='entity_id') | list %}"
+            + "{{ avail[0] if avail else (all | map(attribute='entity_id') | list | first | default('')) }}";
+    }
+
+    private static String extractTemplateResult(Object eventObj) {
+        if (eventObj instanceof Map) {
+            Object res = ((Map<?, ?>) eventObj).get("result");
+            if (res instanceof String) return ((String) res).trim();
+        } else if (eventObj instanceof String) {
+            return ((String) eventObj).trim();
+        }
+        return "";
+    }
+
+    private static int matchingDomainIndex(String entityId, String[] domains) {
+        if (!isValidEntityId(entityId)) return -1;
+        for (int i = 0; i < domains.length; i++) {
+            if (entityId.startsWith(domains[i] + ".")) return i;
+        }
+        return -1;
+    }
+
+    private void safeLog(String message) {
+        if (host == null) return;
+        try {
+            host.log(message);
+        } catch (Throwable ignored) {}
+    }
+
+    private void safeStatus(String message, boolean error) {
+        if (host == null) return;
+        try {
+            host.status(message, error);
+        } catch (Throwable ignored) {}
     }
 
     synchronized void close() {
+        clearPendingDiscovery(true);
         closeInternal(true);
     }
 
@@ -177,6 +377,12 @@ final class ModalOverlayController {
     synchronized void onEntityEvent(String entityId, Map<String, Object> payload) {
         if (host == null || entityId == null || !subscribedEntities.contains(entityId)) return;
         applyEntitySnapshot(entityId, payload);
+    }
+
+    synchronized void onOverlayClosed(Map<String, Object> payload) {
+        if (payload != null && OVERLAY_KEY.equals(payload.get("key"))) {
+            closeInternal(false);
+        }
     }
 
     private void closeInternal(boolean hideOverlay) {
@@ -270,8 +476,12 @@ final class ModalOverlayController {
                 alarmTriggerLabel = extractTriggerLabel(attrs.get("open_sensors"));
             }
             if ("pending".equals(state) || "arming".equals(state)) {
-                long changed = snap.get("last_changed") instanceof String
-                    ? HaServiceClient.parseIsoEpochMs((String) snap.get("last_changed"))
+                Object rawChanged = snap.get("lastChanged");
+                if (!(rawChanged instanceof String)) {
+                    rawChanged = snap.get("last_changed");
+                }
+                long changed = rawChanged instanceof String
+                    ? HaServiceClient.parseIsoEpochMs((String) rawChanged)
                     : -1L;
                 alarmStateChangedMs = changed > 0L ? changed : System.currentTimeMillis();
                 recomputeAlarmCountdown(System.currentTimeMillis());
@@ -282,10 +492,35 @@ final class ModalOverlayController {
             }
         } else if (entityId.equals(alarmPauseEntityId)) {
             alarmPauseOn = "on".equalsIgnoreCase(state);
-        } else if (entityId.equals(alarmOpeningsEntityId)) {
-            alarmOpeningsOpen = "on".equalsIgnoreCase(state);
+        } else if (alarmOpeningStates.containsKey(entityId)) {
+            alarmOpeningStates.put(entityId, "on".equalsIgnoreCase(state));
+            Map<?, ?> attrs = snap.get("attributes") instanceof Map ? (Map<?, ?>) snap.get("attributes") : null;
+            if (attrs != null && attrs.get("friendly_name") instanceof String) {
+                String friendly = ((String) attrs.get("friendly_name")).trim();
+                if (!friendly.isEmpty()) {
+                    alarmOpeningLabels.put(entityId, friendly);
+                }
+            }
+            recomputeOpeningsSummary();
         }
         pushAlarmStateToView();
+    }
+
+    private void recomputeOpeningsSummary() {
+        List<String> openLabels = new ArrayList<>();
+        for (String oid : alarmOpeningEntityIds) {
+            if (Boolean.TRUE.equals(alarmOpeningStates.get(oid))) {
+                String label = alarmOpeningLabels.get(oid);
+                openLabels.add(label != null && !label.isEmpty() ? label : prettifyEntityId(oid));
+            }
+        }
+        alarmOpenSensorLabels = openLabels;
+        alarmOpeningsOpen = !openLabels.isEmpty();
+    }
+
+    /** Exposed for unit tests. */
+    synchronized List<String> currentAlarmOpenSensorLabels() {
+        return new ArrayList<>(alarmOpenSensorLabels);
     }
 
     private void recomputeAlarmCountdown(long nowMs) {
@@ -326,10 +561,11 @@ final class ModalOverlayController {
             final String st = alarmState;
             final boolean pOn = alarmPauseOn;
             final boolean opOpen = alarmOpeningsOpen;
+            final List<String> openLabels = new ArrayList<>(alarmOpenSensorLabels);
             final int cdSec = alarmCountdownSec;
             final float cdPct = alarmCountdownPct;
             final String trig = alarmTriggerLabel;
-            view.post(() -> view.updateAlarmState(st, pOn, opOpen, Collections.<String>emptyList(), cdSec, cdPct, trig));
+            view.post(() -> view.updateAlarmState(st, pOn, opOpen, openLabels, cdSec, cdPct, trig));
         }
     }
 
@@ -382,8 +618,8 @@ final class ModalOverlayController {
         }
     }
 
-    private void showOverlay(OverlayFactory factory, boolean closeOnBack) {
-        if (host == null) return;
+    private boolean showOverlay(OverlayFactory factory, boolean closeOnBack, String label) {
+        if (host == null) return false;
         OverlaySpec spec = OverlaySpec.fullScreen().touchable(true).closeOnBack(closeOnBack);
         try {
             spec.layer(OverlaySpec.LAYER_VIEWS);
@@ -393,8 +629,15 @@ final class ModalOverlayController {
         } catch (LinkageError ignored) {}
         try {
             host.showOverlay(OVERLAY_KEY, spec, factory);
-        } catch (UnsupportedOperationException | IllegalStateException ignored) {
+            safeLog("showOverlay requested: " + label);
+            safeStatus("", false);
+            return true;
+        } catch (Throwable error) {
+            String msg = "showOverlay failed (" + label + "): " + error.getClass().getSimpleName() + ": " + error.getMessage();
+            safeLog(msg);
+            safeStatus(msg, true);
             closeInternal(false);
+            return false;
         }
     }
 
@@ -419,6 +662,19 @@ final class ModalOverlayController {
             } catch (NumberFormatException ignored) {}
         }
         return null;
+    }
+
+    private static List<String> parseEntityIdList(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return Collections.emptyList();
+        List<String> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (String part : raw.split(",")) {
+            String trimmed = part.trim();
+            if (isValidEntityId(trimmed) && seen.add(trimmed)) {
+                out.add(trimmed);
+            }
+        }
+        return out;
     }
 
     private static boolean isValidEntityId(String entityId) {
@@ -512,6 +768,7 @@ final class ModalOverlayController {
             String st;
             boolean pOn;
             boolean opOpen;
+            List<String> openLabels;
             int cdSec;
             float cdPct;
             String trig;
@@ -523,6 +780,7 @@ final class ModalOverlayController {
                 st = alarmState;
                 pOn = alarmPauseOn;
                 opOpen = alarmOpeningsOpen;
+                openLabels = new ArrayList<>(alarmOpenSensorLabels);
                 cdSec = alarmCountdownSec;
                 cdPct = alarmCountdownPct;
                 trig = alarmTriggerLabel;
@@ -575,7 +833,7 @@ final class ModalOverlayController {
                     }
                 }
             );
-            view.updateAlarmState(st, pOn, opOpen, Collections.<String>emptyList(), cdSec, cdPct, trig);
+            view.updateAlarmState(st, pOn, opOpen, openLabels, cdSec, cdPct, trig);
             activeAlarmView = view;
             return view;
         }

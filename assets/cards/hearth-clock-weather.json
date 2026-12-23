@@ -21,8 +21,8 @@
         "children": [
           {
             "type": "text",
-            "text": "=(config.time_format == '24h' ? data.clock.time24 : (config.time_format == '12h' ? data.clock.time12 : data.clock.time)) ?? '--:--'",
-            "size": "=52 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+            "text": "=(config.show_seconds == true ? (config.time_format == '24h' ? data.clock.time24Sec : (config.time_format == '12h' ? data.clock.time12Sec : data.clock.timeSec)) : (config.time_format == '24h' ? data.clock.time24 : (config.time_format == '12h' ? data.clock.time12 : data.clock.time))) ?? '--:--'",
+            "size": "=config.show_seconds == true ? 42 : 52",
             "weight": "bold",
             "color": "skin.text",
             "max_lines": 1
@@ -30,7 +30,7 @@
           {
             "type": "text",
             "text": "=data.clock.dateFull != null && data.clock.dateFull != '' ? data.clock.dateFull : (data.clock.date ?? '')",
-            "size": "=15 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+            "size": 15,
             "weight": "medium",
             "color": "skin.muted",
             "max_lines": 1,
@@ -55,15 +55,15 @@
           "children": [
             {
               "type": "box",
-              "width": "=38 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
-              "height": "=38 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+              "width": 38,
+              "height": 38,
               "radius": 15,
               "fill": "=alpha(skin.primary, 0.18)",
               "align": "center",
               "child": {
                 "type": "icon",
                 "icon": "=entity.state == 'sunny' ? 'mdi:weather-sunny' : (entity.state == 'clear-night' ? 'mdi:weather-night' : (entity.state == 'partlycloudy' ? 'mdi:weather-partly-cloudy' : (entity.state == 'cloudy' ? 'mdi:weather-cloudy' : (entity.state == 'rainy' ? 'mdi:weather-rainy' : (entity.state == 'pouring' ? 'mdi:weather-pouring' : (entity.state == 'snowy' || entity.state == 'snowy-rainy' ? 'mdi:weather-snowy' : (entity.state == 'lightning' || entity.state == 'lightning-rainy' ? 'mdi:weather-lightning' : (entity.state == 'fog' ? 'mdi:weather-fog' : (entity.state == 'windy' ? 'mdi:weather-windy' : 'mdi:weather-partly-cloudy')))))))))",
-                "size": "=23 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+                "size": 23,
                 "color": "skin.primary"
               }
             },
@@ -80,7 +80,7 @@
                     {
                       "type": "text",
                       "text": "=entity.attributes.temperature != null ? entity.attributes.temperature + '\u00b0' : '\u2014\u00b0'",
-                      "size": "=24 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+                      "size": 24,
                       "weight": "bold",
                       "color": "skin.text",
                       "max_lines": 1
@@ -88,7 +88,7 @@
                     {
                       "type": "text",
                       "text": "=entity.state == 'sunny' ? (data.i18n.weather_sunny ?? 'Sunny') : (entity.state == 'clear-night' ? (data.i18n.weather_clear_night ?? 'Clear night') : (entity.state == 'partlycloudy' ? (data.i18n.weather_partlycloudy ?? 'Partly cloudy') : (entity.state == 'cloudy' ? (data.i18n.weather_cloudy ?? 'Cloudy') : (entity.state == 'rainy' ? (data.i18n.weather_rainy ?? 'Rainy') : (entity.state == 'pouring' ? (data.i18n.weather_pouring ?? 'Pouring') : (entity.state == 'snowy' ? (data.i18n.weather_snowy ?? 'Snowy') : (entity.state == 'snowy-rainy' ? (data.i18n.weather_snowy_rainy ?? 'Snow & rain') : (entity.state == 'lightning' ? (data.i18n.weather_lightning ?? 'Thunderstorm') : (entity.state == 'lightning-rainy' ? (data.i18n.weather_lightning_rainy ?? 'Storm & rain') : (entity.state == 'fog' ? (data.i18n.weather_fog ?? 'Fog') : (entity.state == 'windy' ? (data.i18n.weather_windy ?? 'Windy') : (entity.state ?? '\u2014'))))))))))))",
-                      "size": "=13 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+                      "size": 13,
                       "weight": "semibold",
                       "color": "skin.muted",
                       "max_lines": 1
@@ -109,13 +109,13 @@
                         {
                           "type": "icon",
                           "icon": "mdi:water-outline",
-                          "size": "=12 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+                          "size": 12,
                           "color": "skin.muted"
                         },
                         {
                           "type": "text",
                           "text": "=entity.attributes.humidity != null ? entity.attributes.humidity + '%' : '\u2014%'",
-                          "size": "=12 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+                          "size": 12,
                           "color": "skin.muted",
                           "max_lines": 1
                         }
@@ -129,13 +129,13 @@
                         {
                           "type": "icon",
                           "icon": "mdi:weather-windy",
-                          "size": "=12 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+                          "size": 12,
                           "color": "skin.muted"
                         },
                         {
                           "type": "text",
                           "text": "=entity.attributes.wind_speed != null ? round(entity.attributes.wind_speed) + ' ' + (entity.attributes.wind_speed_unit ?? 'km/h') : '\u2014 km/h'",
-                          "size": "=12 * (config.font_scale != null && config.font_scale > 0 ? config.font_scale / 100 : 1)",
+                          "size": 12,
                           "color": "skin.muted",
                           "max_lines": 1
                         }

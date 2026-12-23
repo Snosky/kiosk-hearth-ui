@@ -34,7 +34,7 @@ final class VoiceSkinView extends FrameLayout {
     private final boolean docked;
     private final boolean compactDevice;
     private final Typeface customTypeface;
-    private final HearthI18n i18n;
+    private HearthI18n i18n;
 
     private final LinearLayout dockColumn;
     private final LinearLayout transcriptCard;
@@ -211,6 +211,12 @@ final class VoiceSkinView extends FrameLayout {
 
     void applyState(VoiceSkinState nextState) {
         applyState(nextState, this.ksTheme);
+    }
+
+    void updateI18n(HearthI18n nextI18n) {
+        if (nextI18n == null) return;
+        this.i18n = nextI18n;
+        applyState(this.state, this.ksTheme);
     }
 
     void dispose() {

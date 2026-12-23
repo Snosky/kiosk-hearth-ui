@@ -1,5 +1,15 @@
 {
   "type": "stack",
+  "let": {
+    "cfg_color_raw": "=config.icon_color != null && config.icon_color != '' ? config.icon_color : (config.color != null && config.color != '' ? config.color : null)",
+    "cfg_color": "=cfg_color_raw == null || cfg_color_raw == 'state' || cfg_color_raw == 'default' || cfg_color_raw == 'disabled' ? null : (cfg_color_raw == 'primary' || cfg_color_raw == 'accent' ? skin.primary : (color(cfg_color_raw) ?? card.color))",
+    "matched_rule": "=find(config.color_rules ?? [], r => r.color != null && r.color != '' && len(r.conditions ?? []) == 1 && r.conditions[0].condition == 'state' && (r.conditions[0].state != null ? state(r.conditions[0].entity != null && r.conditions[0].entity != '' ? r.conditions[0].entity : entity.id) == r.conditions[0].state : (r.conditions[0].state_not != null ? state(r.conditions[0].entity != null && r.conditions[0].entity != '' ? r.conditions[0].entity : entity.id) != r.conditions[0].state_not : false)))",
+    "rule_color": "=matched_rule != null ? (matched_rule.color == 'primary' || matched_rule.color == 'accent' ? skin.primary : (color(matched_rule.color) ?? card.color)) : null",
+    "has_complex_rule": "=any(config.color_rules ?? [], r => r.color != null && r.color != '' && (len(r.conditions ?? []) != 1 || r.conditions[0].condition != 'state'))",
+    "complex_rule_active": "=has_complex_rule && card.color != null && card.color != skin.inactive && card.color != skin.muted && card.color != (entity.id != null ? domain_color(entity.id) : null) && card.color != skin.primary",
+    "accent": "=rule_color ?? (complex_rule_active ? card.color : (cfg_color ?? card.color)) ?? skin.primary",
+    "is_colored": "=card.active || rule_color != null || complex_rule_active || cfg_color != null"
+  },
   "children": [
     {
       "type": "progress",
@@ -10,7 +20,7 @@
         "bottom": 0
       },
       "value": "=card.level ?? 0",
-      "color": "=alpha(card.active ? card.color : skin.primary, 0.16)",
+      "color": "=alpha(is_colored ? accent : skin.primary, 0.16)",
       "track": "#00000000",
       "radius": 0,
       "animate": 260,
@@ -38,8 +48,8 @@
             "width": "=size.disc",
             "height": "=size.disc",
             "radius": 12,
-            "fill": "=card.active ? alpha(card.color, 0.18) : skin.box",
-            "border": "=card.active ? alpha(card.color, 0.36) : skin.border",
+            "fill": "=is_colored ? alpha(accent, 0.18) : skin.box",
+            "border": "=is_colored ? alpha(accent, 0.36) : skin.border",
             "border_width": 1,
             "align": "center",
             "animate": 200,
@@ -47,7 +57,7 @@
               "type": "icon",
               "icon": "=card.icon",
               "size": "=size.disc * 0.54",
-              "color": "=card.active ? card.color : skin.muted"
+              "color": "=is_colored ? accent : skin.muted"
             }
           },
           {

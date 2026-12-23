@@ -1,0 +1,256 @@
+{
+  "type": "box",
+  "padding": 0,
+  "fill": "transparent",
+  "let": {
+    "matched_rule": "=find(config.state_colors ?? [], r => r.variant != null && r.variant != '' && r.value != null && r.value != '' && (r.condition == 'State not equals' ? str(r.entity != null && r.entity != '' ? state(r.entity) : entity.state) != str(r.value) : (r.condition == 'Above' ? num(r.entity != null && r.entity != '' ? state(r.entity) : entity.state) != null && num(r.value) != null && num(r.entity != null && r.entity != '' ? state(r.entity) : entity.state) > num(r.value) : (r.condition == 'Below' ? num(r.entity != null && r.entity != '' ? state(r.entity) : entity.state) != null && num(r.value) != null && num(r.entity != null && r.entity != '' ? state(r.entity) : entity.state) < num(r.value) : str(r.entity != null && r.entity != '' ? state(r.entity) : entity.state) == str(r.value)))))",
+    "raw_v": "=matched_rule != null ? lower(matched_rule.variant) : (config.color_variant ?? 'default')",
+    "is_solid": "=contains(raw_v, 'solid')",
+    "base_v": "=contains(raw_v, 'success') ? 'success' : (contains(raw_v, 'warning') ? 'warning' : (contains(raw_v, 'danger') ? 'danger' : (contains(raw_v, 'info') ? 'info' : (contains(raw_v, 'plum') ? 'plum' : (contains(raw_v, 'primary') ? 'primary' : (contains(raw_v, 'muted') ? 'muted' : 'default'))))))",
+    "is_tinted": "=base_v != 'default' && base_v != 'muted'",
+    "tone": "=base_v == 'success' ? color(skin.dark ? '#45c289' : '#1f8a5b') : (base_v == 'warning' ? color(skin.dark ? '#f0b143' : '#b87614') : (base_v == 'danger' ? color(skin.dark ? '#f26d78' : '#cf3642') : (base_v == 'info' ? color(skin.dark ? '#6ca8e8' : '#2c6bb0') : (base_v == 'plum' ? color(skin.dark ? '#cb90b9' : '#7f4e71') : (base_v == 'primary' ? skin.primary : (base_v == 'muted' ? skin.muted : skin.primary))))))",
+    "on_solid": "=base_v == 'danger' ? color(skin.dark ? '#1f080b' : '#ffffff') : color(skin.dark ? '#1a1208' : '#ffffff')",
+    "card_fill": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.17 : 0.14) : 'transparent')",
+    "card_border": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.50 : 0.45) : 'transparent')",
+    "icon_fill": "=is_solid ? color(skin.dark ? '#00000028' : '#ffffff2b') : (is_tinted ? alpha(tone, skin.dark ? 0.24 : 0.18) : skin.box)",
+    "icon_border": "=is_solid ? color(skin.dark ? '#00000033' : '#ffffff40') : (is_tinted ? alpha(tone, skin.dark ? 0.50 : 0.42) : skin.border)",
+    "icon_fg": "=is_solid ? on_solid : (is_tinted ? tone : (base_v == 'muted' ? skin.muted : skin.primary))",
+    "title_fg": "=is_solid ? alpha(on_solid, 0.88) : (is_tinted ? tone : (base_v == 'muted' ? skin.muted : skin.text))",
+    "value_fg": "=is_solid ? on_solid : (is_tinted ? tone : (base_v == 'muted' ? skin.muted : skin.text))",
+    "secondary_fg": "=is_solid ? alpha(on_solid, 0.78) : (is_tinted ? mix(skin.muted, tone, 0.55) : skin.muted)",
+    "bar_fg": "=is_solid ? on_solid : (is_tinted ? tone : skin.primary)",
+    "bar_track": "=is_solid ? color(skin.dark ? '#00000028' : '#ffffff33') : skin.box",
+    "disc": "=config.icon_size != null && config.icon_size > 0 ? config.icon_size : clamp(size.disc * 0.85, 24, 40)",
+    "t_size": "=config.title_size != null && config.title_size > 0 ? config.title_size : size.name",
+    "v_size": "=config.value_size != null && config.value_size > 0 ? config.value_size : size.title * 1.45",
+    "u_size": "=clamp(v_size * 0.56, 11, 28)",
+    "t_align": "=config.text_align ?? 'start'",
+    "v_align": "=config.vertical_align ?? 'center'",
+    "v_weight": "=config.text_weight != null && config.text_weight != '' && config.text_weight != 'auto' ? config.text_weight : 'bold'",
+    "m_lines": "=config.max_lines == '0' || config.max_lines == 0 ? null : num(config.max_lines ?? 1)",
+    "l_height": "=config.line_height != null && config.line_height != '' && config.line_height != 'auto' ? num(config.line_height) : null",
+    "l_spacing": "=config.letter_spacing != null && config.letter_spacing != '' && config.letter_spacing != 'auto' ? num(config.letter_spacing) : null",
+    "pad": "=config.padding != null && config.padding > 0 ? config.padding : 12",
+    "display_name": "=config.title != null && config.title != '' ? config.title : (card.name ?? entity.name ?? '')",
+    "display_icon": "=config.icon != null && config.icon != '' ? config.icon : (card.icon ?? entity.icon ?? 'mdi:gauge')",
+    "raw_num": "=num(entity.state)",
+    "formatted_val": "=entity.unavailable || entity.state == null ? '\u2014' : (raw_num != null ? (config.decimals != null && config.decimals != '' && config.decimals != 'auto' ? fixed(raw_num, num(config.decimals)) : str(entity.state)) : (card.state ?? str(entity.state)))",
+    "unit_str": "=config.show_unit != false && raw_num != null && entity.attributes.unit_of_measurement != null && entity.attributes.unit_of_measurement != '' ? entity.attributes.unit_of_measurement : ''",
+    "sub_text": "=config.subtitle_mode == 'last_changed' ? (entity.last_changed != null ? ago(entity.last_changed) : '') : (config.subtitle_mode == 'custom' ? (config.subtitle ?? '') : '')",
+    "b_min": "=config.bar_min ?? 0",
+    "b_max": "=config.bar_max ?? 100",
+    "bar_val": "=raw_num != null && b_max > b_min ? clamp((raw_num - b_min) / (b_max - b_min), 0, 1) : 0"
+  },
+  "child": {
+    "type": "box",
+    "padding": "=pad",
+    "radius": "=size.radius",
+    "fill": "=card_fill",
+    "border": "=card_border",
+    "border_width": 1,
+    "animate": 200,
+    "child": {
+      "type": "stack",
+      "children": [
+        {
+          "type": "column",
+          "fill": true,
+          "justify": "=v_align",
+          "align": "stretch",
+          "gap": 6,
+          "visible": "=config.layout != 'compact'",
+          "children": [
+            {
+              "type": "row",
+              "align": "center",
+              "justify": "=t_align",
+              "gap": 8,
+              "children": [
+                {
+                  "type": "box",
+                  "width": "=disc",
+                  "height": "=disc",
+                  "radius": "=clamp(disc * 0.3, 7, 14)",
+                  "fill": "=icon_fill",
+                  "border": "=icon_border",
+                  "border_width": 1,
+                  "align": "center",
+                  "animate": 200,
+                  "visible": "=config.show_icon != false",
+                  "child": {
+                    "type": "icon",
+                    "icon": "=display_icon",
+                    "size": "=disc * 0.56",
+                    "color": "=icon_fg"
+                  }
+                },
+                {
+                  "type": "text",
+                  "flex": 1,
+                  "text": "=display_name",
+                  "size": "=t_size",
+                  "weight": "semibold",
+                  "color": "=title_fg",
+                  "align": "=t_align",
+                  "max_lines": "=m_lines",
+                  "line_height": "=l_height",
+                  "spacing": "=l_spacing",
+                  "visible": "=display_name != ''"
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "align": "end",
+              "justify": "=t_align",
+              "gap": 3,
+              "children": [
+                {
+                  "type": "text",
+                  "text": "=formatted_val",
+                  "size": "=v_size",
+                  "weight": "=v_weight",
+                  "color": "=value_fg",
+                  "align": "=t_align",
+                  "max_lines": 1,
+                  "line_height": "=l_height",
+                  "spacing": "=l_spacing"
+                },
+                {
+                  "type": "text",
+                  "text": "=unit_str",
+                  "size": "=u_size",
+                  "weight": "semibold",
+                  "color": "=secondary_fg",
+                  "max_lines": 1,
+                  "visible": "=unit_str != ''"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "=sub_text",
+              "size": "=size.state",
+              "color": "=secondary_fg",
+              "align": "=t_align",
+              "max_lines": 1,
+              "visible": "=sub_text != ''"
+            },
+            {
+              "type": "progress",
+              "value": "=bar_val",
+              "height": 6,
+              "radius": 4,
+              "color": "=bar_fg",
+              "track": "=bar_track",
+              "animate": 240,
+              "visible": "=config.show_bar == true && raw_num != null"
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "fill": true,
+          "justify": "=v_align",
+          "align": "stretch",
+          "gap": 6,
+          "visible": "=config.layout == 'compact'",
+          "children": [
+            {
+              "type": "row",
+              "fill": true,
+              "align": "center",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "box",
+                  "width": "=disc",
+                  "height": "=disc",
+                  "radius": "=clamp(disc * 0.3, 7, 14)",
+                  "fill": "=icon_fill",
+                  "border": "=icon_border",
+                  "border_width": 1,
+                  "align": "center",
+                  "animate": 200,
+                  "visible": "=config.show_icon != false",
+                  "child": {
+                    "type": "icon",
+                    "icon": "=display_icon",
+                    "size": "=disc * 0.56",
+                    "color": "=icon_fg"
+                  }
+                },
+                {
+                  "type": "column",
+                  "flex": 1,
+                  "align": "stretch",
+                  "justify": "center",
+                  "gap": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "=display_name",
+                      "size": "=t_size",
+                      "weight": "semibold",
+                      "color": "=title_fg",
+                      "align": "=t_align",
+                      "max_lines": "=m_lines",
+                      "line_height": "=l_height",
+                      "spacing": "=l_spacing",
+                      "visible": "=display_name != ''"
+                    },
+                    {
+                      "type": "text",
+                      "text": "=sub_text",
+                      "size": "=size.state",
+                      "color": "=secondary_fg",
+                      "align": "=t_align",
+                      "max_lines": 1,
+                      "visible": "=sub_text != ''"
+                    }
+                  ]
+                },
+                {
+                  "type": "row",
+                  "align": "end",
+                  "gap": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "=formatted_val",
+                      "size": "=v_size",
+                      "weight": "=v_weight",
+                      "color": "=value_fg",
+                      "max_lines": 1,
+                      "line_height": "=l_height",
+                      "spacing": "=l_spacing"
+                    },
+                    {
+                      "type": "text",
+                      "text": "=unit_str",
+                      "size": "=u_size",
+                      "weight": "semibold",
+                      "color": "=secondary_fg",
+                      "max_lines": 1,
+                      "visible": "=unit_str != ''"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "progress",
+              "value": "=bar_val",
+              "height": 6,
+              "radius": 4,
+              "color": "=bar_fg",
+              "track": "=bar_track",
+              "animate": 240,
+              "visible": "=config.show_bar == true && raw_num != null"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

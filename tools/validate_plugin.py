@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -13,19 +14,46 @@ from plugin_manifest import build_manifest
 
 
 MAX_CARD_TEMPLATE_BYTES = 64 * 1024
+PLUGIN_LINK_RE = re.compile(r"ks://plugin/([^/'\"\s]+)/([^/'\"\s?]+)")
 
 
-def _validate_card_template(assets_dir: Path, tpl_ref: str, label: str) -> None:
+def _iter_strings(node: Any):
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for val in node.values():
+            yield from _iter_strings(val)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _iter_strings(item)
+
+
+def _validate_card_template(
+    assets_dir: Path,
+    tpl_ref: str,
+    label: str,
+    plugin_id: str | None = None,
+    declared_commands: set[str] | None = None,
+) -> None:
     tpl_path = assets_dir / tpl_ref
     if not tpl_path.is_file():
         raise ValueError(f"Missing {label}: assets/{tpl_ref}")
     raw = tpl_path.read_bytes()
-    json.loads(raw.decode("utf-8"))
+    parsed = json.loads(raw.decode("utf-8"))
     if len(raw) > MAX_CARD_TEMPLATE_BYTES:
         raise ValueError(
             f"Card template assets/{tpl_ref} is {len(raw)} bytes, exceeding Kiosk Satellite's "
             f"{MAX_CARD_TEMPLATE_BYTES}-byte (64 KB) limit"
         )
+    if plugin_id is not None and declared_commands is not None:
+        for text in _iter_strings(parsed):
+            for match in PLUGIN_LINK_RE.finditer(text):
+                link_plugin_id, link_command = match.group(1), match.group(2)
+                if link_plugin_id == plugin_id and link_command not in declared_commands:
+                    raise ValueError(
+                        f"Card template assets/{tpl_ref} references undeclared plugin command "
+                        f"'{link_command}' in '{match.group(0)}'"
+                    )
 
 
 def _flatten_keys(data: dict[str, Any], prefix: str = "") -> set[str]:
@@ -74,6 +102,9 @@ def validate_plugin(plugin_root: Path) -> None:
         if thumb_ref and not (assets_dir / thumb_ref).is_file():
             raise ValueError(f"Missing {thumb_key} asset: assets/{thumb_ref}")
 
+    plugin_id = manifest["id"]
+    declared_commands = {cmd["id"] for cmd in manifest.get("commands", [])}
+
     dashboard = manifest.get("dashboard", {})
     for skin in dashboard.get("skins", []):
         for ref in [skin.get("skin"), *skin.get("fonts", [])]:
@@ -87,12 +118,33 @@ def validate_plugin(plugin_root: Path) -> None:
                     raise ValueError(
                         f"Missing skin card template '{card_role}' in {skin_ref}: assets/{card_tpl}"
                     )
-                _validate_card_template(assets_dir, card_tpl, f"skin card template '{card_role}' in {skin_ref}")
+                _validate_card_template(
+                    assets_dir,
+                    card_tpl,
+                    f"skin card template '{card_role}' in {skin_ref}",
+                    plugin_id=plugin_id,
+                    declared_commands=declared_commands,
+                )
 
     for card in dashboard.get("cards", []):
         tpl = card.get("template")
         if tpl:
-            _validate_card_template(assets_dir, tpl, "card template")
+            _validate_card_template(
+                assets_dir,
+                tpl,
+                "card template",
+                plugin_id=plugin_id,
+                declared_commands=declared_commands,
+            )
+        popup = card.get("popup")
+        if isinstance(popup, dict) and popup.get("template"):
+            _validate_card_template(
+                assets_dir,
+                popup["template"],
+                "card popup template",
+                plugin_id=plugin_id,
+                declared_commands=declared_commands,
+            )
 
     validate_i18n(assets_dir)
 

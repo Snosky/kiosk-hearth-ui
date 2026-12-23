@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: Apache-2.0
+package fr.snosky.hearthui;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Unit tests for {@link AgendaController} per-card calendar event export. */
+public final class AgendaControllerTest {
+    public static void main(String[] args) {
+        testParseResponseIncludesEntityIdAndBuildsMaps();
+        testToEventMapListRespectsLimit();
+        System.out.println("AgendaControllerTest passed");
+    }
+
+    private static void testParseResponseIncludesEntityIdAndBuildsMaps() {
+        List<AgendaController.CalendarDef> defs = Arrays.asList(
+            new AgendaController.CalendarDef("calendar.home", "Home", "#dca255"),
+            new AgendaController.CalendarDef("calendar.work", "Work", "#45c289")
+        );
+
+        Map<String, Object> ev1 = new HashMap<>();
+        ev1.put("start", "2026-12-23T09:00:00+01:00");
+        ev1.put("summary", "Standup");
+
+        Map<String, Object> ev2 = new HashMap<>();
+        ev2.put("start", "2026-12-24");
+        ev2.put("summary", "Holiday");
+
+        Map<String, Object> homeCal = Collections.<String, Object>singletonMap(
+            "events",
+            Collections.singletonList(ev2)
+        );
+        Map<String, Object> workCal = Collections.<String, Object>singletonMap(
+            "events",
+            Collections.singletonList(ev1)
+        );
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("calendar.home", homeCal);
+        response.put("calendar.work", workCal);
+
+        List<AgendaController.EventItem> parsed = AgendaController.parseResponse(
+            Collections.<String, Object>singletonMap("response", response),
+            defs,
+            "2026-12-23",
+            null
+        );
+        if (parsed.size() != 2) {
+            throw new AssertionError("Expected 2 events, got " + parsed.size());
+        }
+        if (!"calendar.work".equals(parsed.get(0).entityId) || !parsed.get(0).isToday) {
+            throw new AssertionError("Expected first event from calendar.work today");
+        }
+        if (!"calendar.home".equals(parsed.get(1).entityId) || parsed.get(1).isToday) {
+            throw new AssertionError("Expected second event from calendar.home tomorrow");
+        }
+
+        List<Map<String, Object>> maps = AgendaController.toEventMapList(parsed, 10);
+        if (maps.size() != 2) {
+            throw new AssertionError("Expected 2 event maps, got " + maps.size());
+        }
+        Map<String, Object> first = maps.get(0);
+        if (!"calendar.work".equals(first.get("entity"))
+            || !"Standup".equals(first.get("summary"))
+            || !"Work".equals(first.get("cal"))
+            || !"#45c289".equals(first.get("dot"))) {
+            throw new AssertionError("Unexpected first event map: " + first);
+        }
+    }
+
+    private static void testToEventMapListRespectsLimit() {
+        List<AgendaController.EventItem> items = Arrays.asList(
+            new AgendaController.EventItem("A", "Today 10:00", "10:00", "#dca255", "Home", "calendar.home", 1L, true),
+            new AgendaController.EventItem("B", "Today 11:00", "11:00", "#dca255", "Home", "calendar.home", 2L, true),
+            new AgendaController.EventItem("C", "Today 12:00", "12:00", "#dca255", "Home", "calendar.home", 3L, true)
+        );
+        List<Map<String, Object>> maps = AgendaController.toEventMapList(items, 2);
+        if (maps.size() != 2) {
+            throw new AssertionError("Expected limit of 2, got " + maps.size());
+        }
+    }
+}

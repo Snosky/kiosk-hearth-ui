@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,7 +20,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def java_tool(name: str) -> str:
     java_home = os.environ.get("JAVA_HOME")
-    return str(Path(java_home) / "bin" / name) if java_home else name
+    if java_home:
+        candidate = Path(java_home) / "bin" / name
+        if candidate.is_file():
+            return str(candidate)
+    return shutil.which(name) or name
 
 
 def run_python_checks() -> None:
@@ -35,6 +40,52 @@ def run_python_checks() -> None:
         raise SystemExit(1)
 
 
+def run_pure_jvm_java_tests(sdk_jar: Path) -> None:
+    """Run Java tests that do not depend on Android framework classes."""
+    pure_sources = [
+        ROOT / "src/fr/snosky/hearthui/HearthI18n.java",
+        ROOT / "src/fr/snosky/hearthui/HearthPalette.java",
+        ROOT / "src/fr/snosky/hearthui/DeviceSettingsResolver.java",
+        ROOT / "tests/fr/snosky/hearthui/HearthI18nTest.java",
+        ROOT / "tests/fr/snosky/hearthui/DeviceSettingsResolverTest.java",
+    ]
+    existing_sources = [str(p) for p in pure_sources if p.is_file()]
+    pure_classes = [
+        "fr.snosky.hearthui.HearthI18nTest",
+        "fr.snosky.hearthui.DeviceSettingsResolverTest",
+    ]
+    print("Android SDK not installed; running pure-JVM Java tests against dist/kiosk-plugin-sdk-1.jar.")
+    with tempfile.TemporaryDirectory(prefix="hearth-ui-jvm-test-") as directory:
+        subprocess.run(
+            [
+                java_tool("javac"),
+                "--release",
+                "8",
+                "-cp",
+                str(sdk_jar),
+                "-d",
+                directory,
+                *existing_sources,
+            ],
+            check=True,
+        )
+        for test_class in pure_classes:
+            class_file = Path(directory) / (test_class.replace(".", "/") + ".class")
+            if not class_file.is_file():
+                continue
+            subprocess.run(
+                [
+                    java_tool("java"),
+                    "-ea",
+                    "-cp",
+                    os.pathsep.join([directory, str(sdk_jar)]),
+                    test_class,
+                ],
+                check=True,
+                cwd=ROOT,
+            )
+
+
 def run_java_tests(requested_platform: str | None) -> None:
     test_sources = sorted((ROOT / "tests").rglob("*.java"))
     if not test_sources:
@@ -48,7 +99,11 @@ def run_java_tests(requested_platform: str | None) -> None:
         )
     )
     if requested_platform is None and not (sdk_root / "platforms").is_dir():
-        print("Android SDK not installed; skipping Java compilation and tests.")
+        sdk_jar = ROOT / "dist/kiosk-plugin-sdk-1.jar"
+        if sdk_jar.is_file():
+            run_pure_jvm_java_tests(sdk_jar)
+        else:
+            print("Android SDK not installed; skipping Java compilation and tests.")
         return
     platform = str(android_platform(sdk_root, requested_platform))
     sources = [
@@ -57,8 +112,11 @@ def run_java_tests(requested_platform: str | None) -> None:
         *test_sources,
     ]
     test_classes = [
+        "fr.snosky.hearthui.HearthI18nTest",
         "fr.snosky.hearthui.VoiceSkinControllerTest",
         "fr.snosky.hearthui.DeviceSettingsResolverTest",
+        "fr.snosky.hearthui.ModalOverlayControllerTest",
+        "fr.snosky.hearthui.AgendaControllerTest",
     ]
     with tempfile.TemporaryDirectory(prefix="hearth-ui-test-") as directory:
         subprocess.run(

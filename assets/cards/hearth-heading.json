@@ -4,12 +4,16 @@
   "fill": true,
   "align": "center",
   "gap": 8,
+  "let": {
+    "cfg_color_raw": "=config.icon_color != null && config.icon_color != '' ? config.icon_color : (config.color != null && config.color != '' ? config.color : null)",
+    "icon_color": "=cfg_color_raw == null || cfg_color_raw == 'state' || cfg_color_raw == 'default' || cfg_color_raw == 'disabled' ? (card.color ?? skin.primary) : (cfg_color_raw == 'primary' || cfg_color_raw == 'accent' ? skin.primary : (color(cfg_color_raw) ?? card.color ?? skin.primary))"
+  },
   "children": [
     {
       "type": "icon",
       "icon": "=config.icon ?? 'mdi:circle-small'",
       "size": 16,
-      "color": "skin.primary",
+      "color": "=icon_color",
       "visible": "=config.icon != null && config.icon != ''"
     },
     {

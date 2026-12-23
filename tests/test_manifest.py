@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from plugin_manifest import build_manifest, validate_manifest_data
+from validate_plugin import validate_plugin
 
 
 class ManifestTest(unittest.TestCase):
@@ -80,6 +81,150 @@ class ManifestTest(unittest.TestCase):
             path.write_text(json.dumps(self._valid_manifest()), encoding="utf-8")
             result = json.loads(build_manifest(path, version_override="1.2.3"))
             self.assertEqual(result["version"], "1.2.3")
+
+    def test_valid_commands_pass(self) -> None:
+        data = self._valid_manifest()
+        data["commands"] = [
+            {"id": "openDropdown", "title": "Open dropdown picker"},
+            {"id": "closeModal2", "title": "Close active modal"},
+        ]
+        validate_manifest_data(data)
+
+    def test_rejects_invalid_command_id(self) -> None:
+        for bad_id in ("open_dropdown", "open-dropdown", "OpenDropdown", "1open"):
+            data = self._valid_manifest()
+            data["commands"] = [{"id": bad_id, "title": "Open dropdown"}]
+            with self.assertRaises(ValueError, msg=f"Expected failure for command id '{bad_id}'"):
+                validate_manifest_data(data)
+
+    def test_rejects_duplicate_command_ids(self) -> None:
+        data = self._valid_manifest()
+        data["commands"] = [
+            {"id": "openDropdown", "title": "First"},
+            {"id": "openDropdown", "title": "Duplicate"},
+        ]
+        with self.assertRaises(ValueError):
+            validate_manifest_data(data)
+
+    def test_rejects_command_without_title(self) -> None:
+        data = self._valid_manifest()
+        data["commands"] = [{"id": "openDropdown", "title": "  "}]
+        with self.assertRaises(ValueError):
+            validate_manifest_data(data)
+
+    def test_rejects_card_referencing_undeclared_plugin_command(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "assets" / "skins").mkdir(parents=True)
+            (root / "assets" / "cards").mkdir(parents=True)
+            (root / "assets" / "skins" / "walnut-honey.json").write_text("{}", encoding="utf-8")
+            (root / "assets" / "cards" / "media-player.json").write_text(
+                json.dumps(
+                    {
+                        "type": "box",
+                        "tap": {
+                            "action": "navigate",
+                            "navigation_path": "='ks://plugin/hearth-ui/openDropdown/' + (entity.id ?? '_')",
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            manifest = self._valid_manifest()
+            (root / "kiosk-satellite-plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "undeclared plugin command 'openDropdown'"):
+                validate_plugin(root)
+
+            manifest["commands"] = [{"id": "openDropdown", "title": "Open dropdown picker"}]
+            (root / "kiosk-satellite-plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+            validate_plugin(root)
+
+    def test_valid_list_card_setting_passes(self) -> None:
+        data = self._valid_manifest()
+        data["dashboard"]["cards"][0]["settings"].append(
+            {
+                "key": "openings",
+                "type": "list",
+                "name": "Opening sensors",
+                "maxItems": 24,
+                "fields": [
+                    {"key": "entity", "type": "entity", "title": "Sensor", "domains": ["binary_sensor"]},
+                    {"key": "label", "type": "string", "title": "Label"},
+                ],
+            }
+        )
+        validate_manifest_data(data)
+
+    def test_rejects_invalid_list_card_setting(self) -> None:
+        data = self._valid_manifest()
+        data["dashboard"]["cards"][0]["settings"].append(
+            {"key": "openings", "type": "list", "name": "Opening sensors", "maxItems": 64, "fields": [{"key": "a", "type": "string"}]}
+        )
+        with self.assertRaises(ValueError):
+            validate_manifest_data(data)
+
+        data = self._valid_manifest()
+        data["dashboard"]["cards"][0]["settings"].append(
+            {"key": "openings", "type": "list", "name": "Opening sensors", "fields": [{"key": "a", "type": "list"}]}
+        )
+        with self.assertRaises(ValueError):
+            validate_manifest_data(data)
+
+    def test_validates_card_popup_template(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "assets" / "skins").mkdir(parents=True)
+            (root / "assets" / "cards").mkdir(parents=True)
+            (root / "assets" / "skins" / "walnut-honey.json").write_text("{}", encoding="utf-8")
+            (root / "assets" / "cards" / "media-player.json").write_text("{}", encoding="utf-8")
+            manifest = self._valid_manifest()
+            manifest["dashboard"]["cards"][0]["popup"] = {"template": "cards/missing-popup.json"}
+            (root / "kiosk-satellite-plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Missing card popup template"):
+                validate_plugin(root)
+
+            (root / "assets" / "cards" / "missing-popup.json").write_text("{}", encoding="utf-8")
+            validate_plugin(root)
+
+    def test_accepts_template_and_entities_card_setting_types(self) -> None:
+        data = self._valid_manifest()
+        data["dashboard"]["cards"][0]["settings"].extend(
+            [
+                {"key": "content", "type": "template", "name": "Content"},
+                {"key": "targets", "type": "entities", "name": "Targets"},
+            ]
+        )
+        validate_manifest_data(data)
+
+    def test_rejects_more_than_max_cards_or_max_card_settings(self) -> None:
+        data = self._valid_manifest()
+        data["dashboard"]["cards"] = [
+            {
+                "key": f"card-{i}",
+                "name": f"Hearth UI - Card {i}",
+                "template": "cards/media-player.json",
+            }
+            for i in range(17)
+        ]
+        with self.assertRaisesRegex(ValueError, "at most 16"):
+            validate_manifest_data(data)
+
+        data = self._valid_manifest()
+        data["dashboard"]["cards"][0]["settings"] = [
+            {"key": f"s_{i}", "type": "text", "name": f"Setting {i}"} for i in range(25)
+        ]
+        with self.assertRaisesRegex(ValueError, "limit of 24"):
+            validate_manifest_data(data)
+
+    def test_rejects_manifest_exceeding_32kb_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "kiosk-satellite-plugin.json"
+            data = self._valid_manifest()
+            data["description"] = "x" * 33000
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "32 KB"):
+                build_manifest(path)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+COMMAND_ID_RE = re.compile(r"^[a-z][a-zA-Z0-9]{0,39}$")
+MAX_COMMANDS = 20
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
 
 ALLOWED_CAPABILITIES = {
@@ -15,12 +17,41 @@ ALLOWED_CAPABILITIES = {
     "overlay",
     "entities",
     "host.read",
+    "host.control",
     "ha",
     "voice.skin",
     "voice.text",
+    "screensaver",
+    "player",
 }
 
-ALLOWED_CARD_SETTING_TYPES = {"entity", "text", "switch", "select", "number", "icon"}
+ALLOWED_CARD_SETTING_TYPES = {
+    "entity",
+    "entities",
+    "text",
+    "template",
+    "switch",
+    "select",
+    "number",
+    "icon",
+    "color",
+    "list",
+}
+ALLOWED_LIST_FIELD_TYPES = {
+    "string",
+    "boolean",
+    "number",
+    "select",
+    "color",
+    "entity",
+    "icon",
+    "dashboard",
+    "cameraView",
+}
+MAX_CARDS = 16
+MAX_CARD_SETTINGS = 24
+MAX_LIST_ITEMS = 32
+MAX_MANIFEST_BYTES = 32 * 1024
 DISPLAY_NAME_PREFIX = "Hearth UI - "
 
 
@@ -50,12 +81,40 @@ def validate_manifest_data(data: dict[str, Any]) -> None:
     if unknown_caps:
         raise ValueError(f"Unsupported capabilities: {sorted(unknown_caps)}")
 
+    if "commands" in data:
+        _validate_commands(data["commands"])
+
     dashboard = data.get("dashboard", {})
     if not isinstance(dashboard, dict):
         raise ValueError("dashboard must be an object")
 
     _validate_skins(dashboard.get("skins", []))
     _validate_cards(dashboard.get("cards", []))
+
+
+def _validate_commands(commands: Any) -> None:
+    if not isinstance(commands, list):
+        raise ValueError("commands must be a list")
+    if len(commands) > MAX_COMMANDS:
+        raise ValueError(f"commands must contain at most {MAX_COMMANDS} entries")
+
+    seen_ids: set[str] = set()
+    for cmd in commands:
+        if not isinstance(cmd, dict):
+            raise ValueError("Each command entry must be an object")
+        cmd_id = cmd.get("id")
+        if not isinstance(cmd_id, str) or not COMMAND_ID_RE.match(cmd_id):
+            raise ValueError(
+                f"Command id '{cmd_id}' must start with a lowercase letter and contain only "
+                "letters or digits (max 40 chars)"
+            )
+        if cmd_id in seen_ids:
+            raise ValueError(f"Duplicate command id: {cmd_id}")
+        seen_ids.add(cmd_id)
+
+        title = cmd.get("title")
+        if not isinstance(title, str) or not title.strip():
+            raise ValueError(f"Command '{cmd_id}' must define a non-empty 'title'")
 
 
 def _validate_skins(skins: Any) -> None:
@@ -83,6 +142,8 @@ def _validate_skins(skins: Any) -> None:
 def _validate_cards(cards: Any) -> None:
     if not isinstance(cards, list):
         raise ValueError("dashboard.cards must be a list")
+    if len(cards) > MAX_CARDS:
+        raise ValueError(f"dashboard.cards must contain at most {MAX_CARDS} entries")
 
     seen_keys: set[str] = set()
     for card in cards:
@@ -101,9 +162,19 @@ def _validate_cards(cards: Any) -> None:
         if not card["name"].startswith(DISPLAY_NAME_PREFIX):
             raise ValueError(f"Card '{key}' name must start with '{DISPLAY_NAME_PREFIX}'")
 
+        popup = card.get("popup")
+        if popup is not None:
+            if not isinstance(popup, dict) or not isinstance(popup.get("template"), str) or not popup["template"].strip():
+                raise ValueError(f"Card '{key}' popup must define a non-empty 'template'")
+
         settings = card.get("settings", [])
         if not isinstance(settings, list):
             raise ValueError(f"Card '{key}' settings must be a list")
+        if len(settings) > MAX_CARD_SETTINGS:
+            raise ValueError(
+                f"Card '{key}' defines {len(settings)} settings, exceeding Kiosk Satellite's "
+                f"limit of {MAX_CARD_SETTINGS}"
+            )
         seen_settings: set[str] = set()
         for setting in settings:
             s_key = setting.get("key")
@@ -117,10 +188,45 @@ def _validate_cards(cards: Any) -> None:
                 raise ValueError(
                     f"Card '{key}' setting '{s_key}' has unsupported type '{s_type}'"
                 )
+            if s_type == "list":
+                _validate_list_setting(key, s_key, setting)
+
+
+def _validate_list_setting(card_key: str, setting_key: str, setting: dict[str, Any]) -> None:
+    max_items = setting.get("maxItems")
+    if max_items is not None:
+        if isinstance(max_items, bool) or not isinstance(max_items, int) or max_items < 1 or max_items > MAX_LIST_ITEMS:
+            raise ValueError(
+                f"Card '{card_key}' list setting '{setting_key}' maxItems must be between 1 and {MAX_LIST_ITEMS}"
+            )
+    fields = setting.get("fields")
+    if not isinstance(fields, list) or not fields:
+        raise ValueError(f"Card '{card_key}' list setting '{setting_key}' must define a non-empty 'fields' list")
+    seen_fields: set[str] = set()
+    for field in fields:
+        if not isinstance(field, dict):
+            raise ValueError(f"Card '{card_key}' list setting '{setting_key}' fields must be objects")
+        f_key = field.get("key")
+        f_type = field.get("type")
+        if not isinstance(f_key, str) or not f_key.strip():
+            raise ValueError(f"Card '{card_key}' list setting '{setting_key}' has a field without a valid 'key'")
+        if f_key in seen_fields:
+            raise ValueError(f"Card '{card_key}' list setting '{setting_key}' has duplicate field key '{f_key}'")
+        seen_fields.add(f_key)
+        if f_type not in ALLOWED_LIST_FIELD_TYPES:
+            raise ValueError(
+                f"Card '{card_key}' list setting '{setting_key}' field '{f_key}' has unsupported type '{f_type}'"
+            )
+        domains = field.get("domains")
+        if domains is not None:
+            if not isinstance(domains, list) or not all(isinstance(d, str) and d.strip() for d in domains):
+                raise ValueError(
+                    f"Card '{card_key}' list setting '{setting_key}' field '{f_key}' domains must be a list of non-empty strings"
+                )
 
 
 def build_manifest(manifest_path: Path, version_override: str | None = None) -> bytes:
-    """Load, validate, optionally override version, and return serialized manifest bytes."""
+    """Load, validate, optionally override version, and return compact serialized manifest bytes."""
     if not manifest_path.is_file():
         raise ValueError(f"Manifest file not found: {manifest_path}")
 
@@ -128,4 +234,10 @@ def build_manifest(manifest_path: Path, version_override: str | None = None) -> 
     if version_override:
         data["version"] = version_override
     validate_manifest_data(data)
-    return (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    serialized = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if len(serialized) > MAX_MANIFEST_BYTES:
+        raise ValueError(
+            f"Serialized manifest is {len(serialized)} bytes, exceeding Kiosk Satellite's "
+            f"{MAX_MANIFEST_BYTES}-byte (32 KB) limit"
+        )
+    return serialized

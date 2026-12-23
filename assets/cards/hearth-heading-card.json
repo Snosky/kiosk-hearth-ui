@@ -1,0 +1,138 @@
+{
+  "type": "box",
+  "shell": false,
+  "padding": 0,
+  "fill": "transparent",
+  "let": {
+    "matched_rule": "=find(config.state_colors ?? [], r => r.entity != null && r.entity != '' && r.variant != null && r.variant != '' && r.value != null && r.value != '' && (r.condition == 'State not equals' ? str(state(r.entity)) != str(r.value) : (r.condition == 'Above' ? num(state(r.entity)) != null && num(r.value) != null && num(state(r.entity)) > num(r.value) : (r.condition == 'Below' ? num(state(r.entity)) != null && num(r.value) != null && num(state(r.entity)) < num(r.value) : str(state(r.entity)) == str(r.value)))))",
+    "raw_v": "=matched_rule != null ? lower(matched_rule.variant) : (config.color_variant ?? 'default')",
+    "is_solid": "=contains(raw_v, 'solid')",
+    "base_v": "=contains(raw_v, 'success') ? 'success' : (contains(raw_v, 'warning') ? 'warning' : (contains(raw_v, 'danger') ? 'danger' : (contains(raw_v, 'info') ? 'info' : (contains(raw_v, 'plum') ? 'plum' : (contains(raw_v, 'primary') ? 'primary' : (contains(raw_v, 'muted') ? 'muted' : 'default'))))))",
+    "is_tinted": "=base_v != 'default' && base_v != 'muted'",
+    "tone": "=base_v == 'success' ? color(skin.dark ? '#45c289' : '#1f8a5b') : (base_v == 'warning' ? color(skin.dark ? '#f0b143' : '#b87614') : (base_v == 'danger' ? color(skin.dark ? '#f26d78' : '#cf3642') : (base_v == 'info' ? color(skin.dark ? '#6ca8e8' : '#2c6bb0') : (base_v == 'plum' ? color(skin.dark ? '#cb90b9' : '#7f4e71') : (base_v == 'primary' ? skin.primary : (base_v == 'muted' ? skin.muted : skin.primary))))))",
+    "on_solid": "=base_v == 'danger' ? color(skin.dark ? '#1f080b' : '#ffffff') : color(skin.dark ? '#1a1208' : '#ffffff')",
+    "card_fill": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.17 : 0.14) : skin.card)",
+    "card_border": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.50 : 0.45) : skin.border)",
+    "icon_fill": "=is_solid ? color(skin.dark ? '#00000028' : '#ffffff2b') : (is_tinted ? alpha(tone, skin.dark ? 0.24 : 0.18) : skin.box)",
+    "icon_border": "=is_solid ? color(skin.dark ? '#00000033' : '#ffffff40') : (is_tinted ? alpha(tone, skin.dark ? 0.50 : 0.42) : skin.border)",
+    "icon_fg": "=is_solid ? on_solid : (is_tinted ? tone : (base_v == 'muted' ? skin.muted : skin.primary))",
+    "title_fg": "=is_solid ? on_solid : (is_tinted ? tone : (base_v == 'muted' ? skin.muted : skin.text))",
+    "sub_fg": "=is_solid ? alpha(on_solid, 0.80) : (is_tinted ? mix(skin.muted, tone, 0.55) : skin.muted)",
+    "badge_fg": "=is_solid ? on_solid : (is_tinted ? tone : skin.muted)",
+    "has_surface": "=is_solid || config.surface_style == 'pill' || config.surface_style == 'card'",
+    "surf_fill": "=has_surface ? card_fill : 'transparent'",
+    "surf_border": "=has_surface ? card_border : 'transparent'",
+    "surf_radius": "=config.surface_style == 'pill' ? 999 : (has_surface ? size.radius : 0)",
+    "i_size": "=config.icon_size != null && config.icon_size > 0 ? config.icon_size : 18",
+    "t_size": "=config.title_size != null && config.title_size > 0 ? config.title_size : size.title",
+    "s_size": "=config.subtitle_size != null && config.subtitle_size > 0 ? config.subtitle_size : size.state",
+    "t_align": "=config.text_align ?? 'start'",
+    "v_align": "=config.vertical_align ?? 'center'",
+    "t_weight": "=config.text_weight != null && config.text_weight != '' && config.text_weight != 'auto' ? config.text_weight : 'semibold'",
+    "m_lines": "=config.max_lines == '0' || config.max_lines == 0 ? null : num(config.max_lines ?? 1)",
+    "l_height": "=config.line_height != null && config.line_height != '' && config.line_height != 'auto' ? num(config.line_height) : null",
+    "l_spacing": "=config.letter_spacing != null && config.letter_spacing != '' && config.letter_spacing != 'auto' ? num(config.letter_spacing) : null",
+    "pad": "=config.padding != null && config.padding > 0 ? config.padding : (has_surface ? 10 : 4)",
+    "has_icon": "=config.show_icon != false && config.icon != null && config.icon != ''",
+    "has_sub": "=config.subtitle != null && config.subtitle != ''",
+    "has_badge": "=config.badge != null && config.badge != ''"
+  },
+  "child": {
+    "type": "column",
+    "fill": true,
+    "justify": "=v_align",
+    "gap": 6,
+    "children": [
+      {
+        "type": "box",
+        "fill": "=surf_fill",
+        "border": "=surf_border",
+        "border_width": "=has_surface ? 1 : 0",
+        "radius": "=surf_radius",
+        "padding": "=pad",
+        "animate": 200,
+        "child": {
+          "type": "row",
+          "fill": true,
+          "align": "center",
+          "gap": 8,
+          "children": [
+            {
+              "type": "column",
+              "flex": 1,
+              "align": "stretch",
+              "gap": 2,
+              "children": [
+                {
+                  "type": "row",
+                  "align": "center",
+                  "justify": "=t_align",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "icon",
+                      "icon": "=config.icon",
+                      "size": "=i_size",
+                      "color": "=icon_fg",
+                      "visible": "=has_icon"
+                    },
+                    {
+                      "type": "text",
+                      "flex": 1,
+                      "text": "=config.heading ?? ''",
+                      "size": "=t_size",
+                      "weight": "=t_weight",
+                      "color": "=title_fg",
+                      "align": "=t_align",
+                      "max_lines": "=m_lines",
+                      "line_height": "=l_height",
+                      "spacing": "=l_spacing"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "=config.subtitle ?? ''",
+                  "size": "=s_size",
+                  "color": "=sub_fg",
+                  "align": "=t_align",
+                  "max_lines": "=m_lines",
+                  "line_height": "=l_height",
+                  "spacing": "=l_spacing",
+                  "visible": "=has_sub"
+                }
+              ]
+            },
+            {
+              "type": "box",
+              "padding": [
+                3,
+                10
+              ],
+              "radius": 999,
+              "fill": "=icon_fill",
+              "border": "=icon_border",
+              "border_width": 1,
+              "animate": 200,
+              "visible": "=has_badge",
+              "child": {
+                "type": "text",
+                "text": "=config.badge ?? ''",
+                "size": "=s_size",
+                "weight": "semibold",
+                "color": "=badge_fg",
+                "max_lines": 1
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "box",
+        "height": 1,
+        "fill": "=card_border",
+        "visible": "=config.surface_style == 'divider' && !is_solid"
+      }
+    ]
+  }
+}

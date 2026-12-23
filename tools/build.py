@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,7 +23,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def java_tool(name: str) -> str:
     java_root = os.environ.get("JAVA_HOME")
-    return str(Path(java_root) / "bin" / name) if java_root else name
+    if java_root:
+        candidate = Path(java_root) / "bin" / name
+        if candidate.is_file():
+            return str(candidate)
+    return shutil.which(name) or name
 
 
 def _add_zip_entry(archive: zipfile.ZipFile, name: str, data: bytes) -> None:

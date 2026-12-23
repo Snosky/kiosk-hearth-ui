@@ -4,9 +4,9 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.4.1 (2026-12-23)</small>
+## 0.5.0 (2026-12-23)
 
-* fix(cards): use full-width flex rows instead of repeat for alarm keypad digits ([2d5d6dc](https://github.com/Snosky/kiosk-hearth-ui/commit/2d5d6dc))
+* feat(cards): turn thermostat into standalone inline temperature control card ([0bdf7b6](https://github.com/Snosky/kiosk-hearth-ui/commit/0bdf7b6))
 
 ## 0.4.0 (2026-12-23)
 

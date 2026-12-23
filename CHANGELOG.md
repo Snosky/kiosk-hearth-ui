@@ -4,6 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## <small>0.4.1 (2026-12-23)</small>
+
+* fix(cards): use full-width flex rows instead of repeat for alarm keypad digits ([2d5d6dc](https://github.com/Snosky/kiosk-hearth-ui/commit/2d5d6dc))
+
 ## 0.4.0 (2026-12-23)
 
 * feat(cards): turn alarm card into standalone inline keypad with toggleable options ([13aa06b](https://github.com/Snosky/kiosk-hearth-ui/commit/13aa06b))

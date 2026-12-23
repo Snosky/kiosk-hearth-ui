@@ -4,9 +4,9 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.5.1 (2026-12-23)</small>
+## <small>0.5.2 (2026-12-23)</small>
 
-* fix(cards): use string values for thermostat step select options ([3f53512](https://github.com/Snosky/kiosk-hearth-ui/commit/3f53512))
+* fix(cards): stack thermostat mode buttons vertically for narrow widths ([611a3a9](https://github.com/Snosky/kiosk-hearth-ui/commit/611a3a9))
 
 ## 0.5.0 (2026-12-23)
 

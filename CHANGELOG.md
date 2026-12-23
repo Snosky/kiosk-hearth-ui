@@ -4,9 +4,9 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.3.1 (2026-12-23)</small>
+## <small>0.3.2 (2026-12-23)</small>
 
-* fix(cards): shorten agenda card description to fit 120-char limit ([848c820](https://github.com/Snosky/kiosk-hearth-ui/commit/848c820))
+* fix(cards): use repeat/contains/slice in agenda and drop redundant tap route setting ([74b9387](https://github.com/Snosky/kiosk-hearth-ui/commit/74b9387))
 
 ## 0.3.0 (2026-12-23)
 

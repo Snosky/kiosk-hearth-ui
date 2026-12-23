@@ -2359,7 +2359,7 @@
       {
         "key": "button-bar",
         "name": "Hearth UI - Button Bar",
-        "description": "Content-sized button bar with background, left/right alignment, state colors, and badges.",
+        "description": "Content-sized button bar with background, multi-group spacers (1–4), state colors, and badges.",
         "icon": "mdi:gesture-tap-button",
         "group": "controls",
         "template": "cards/hearth-button-bar.json",
@@ -2401,30 +2401,6 @@
               {
                 "value": "wrap",
                 "label": "Wrap to multiple lines"
-              }
-            ]
-          },
-          {
-            "key": "justify",
-            "type": "select",
-            "name": "Distribution",
-            "default": "start",
-            "options": [
-              {
-                "value": "start",
-                "label": "Start (left / right)"
-              },
-              {
-                "value": "space-between",
-                "label": "Space between"
-              },
-              {
-                "value": "center",
-                "label": "Center"
-              },
-              {
-                "value": "end",
-                "label": "End"
               }
             ]
           },
@@ -2544,11 +2520,13 @@
               {
                 "key": "align",
                 "type": "select",
-                "title": "Align",
-                "default": "Left",
+                "title": "Group (spacer between groups)",
+                "default": "1",
                 "options": [
-                  "Left",
-                  "Right"
+                  "1",
+                  "2",
+                  "3",
+                  "4"
                 ]
               },
               {

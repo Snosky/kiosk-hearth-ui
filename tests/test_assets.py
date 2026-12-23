@@ -136,7 +136,7 @@ class AssetsTest(unittest.TestCase):
         raw = (ROOT / "assets" / "cards" / "hearth-button-bar.json").read_text(encoding="utf-8")
         tpl = json.loads(raw)
         self.assertEqual(tpl.get("fill"), "transparent")
-        for token in ("left_btns", "right_btns", "buttonBarTap", '"type": "repeat"', "direction"):
+        for token in ("g1", "g2", "g3", "g4", "buttonBarTap", '"type": "repeat"', "direction"):
             self.assertIn(token, raw)
 
     def test_customizable_cards_support_semantic_variants_and_typography(self) -> None:

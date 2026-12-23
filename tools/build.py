@@ -16,9 +16,36 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from android_sdk import android_platform
 from plugin_assets import MAX_PACKAGE_BYTES, asset_files
-from plugin_manifest import build_manifest
+from plugin_manifest import build_manifest, validate_manifest_data
 
 ROOT = Path(__file__).resolve().parents[1]
+
+VOICE_SKIN_VARIANTS = [
+    (
+        "hearth-ui-voice-walnut-honey",
+        "Hearth UI - Walnut & Honey",
+        "fr.snosky.hearthui.voice.WalnutHoneyVoicePlugin",
+        "Organic Voice Skin in the warm Walnut & Honey palette with native Voice Match support.",
+    ),
+    (
+        "hearth-ui-voice-nocturnal-plum",
+        "Hearth UI - Nocturnal Plum",
+        "fr.snosky.hearthui.voice.NocturnalPlumVoicePlugin",
+        "Organic Voice Skin in the Nocturnal Plum palette with native Voice Match support.",
+    ),
+    (
+        "hearth-ui-voice-bronze-espresso",
+        "Hearth UI - Bronze & Espresso",
+        "fr.snosky.hearthui.voice.BronzeEspressoVoicePlugin",
+        "Organic Voice Skin in the Bronze & Espresso palette with native Voice Match support.",
+    ),
+    (
+        "hearth-ui-voice-warm-stone",
+        "Hearth UI - Warm Stone",
+        "fr.snosky.hearthui.voice.WarmStoneVoicePlugin",
+        "Organic Voice Skin in the Warm Stone palette with native Voice Match support.",
+    ),
+]
 
 
 def java_tool(name: str) -> str:
@@ -154,7 +181,89 @@ def build_plugin(plugin: Path, version_override: str | None, requested_platform:
     package.with_suffix(".zip.sha256").write_text(f"{digest}  {package.name}\n", encoding="utf-8")
     (out / "kiosk-satellite-plugin.json").write_bytes(manifest_bytes)
     print(f"Package: {package}\nSHA-256: {digest}")
+
+    if code and jar_bytes:
+        _build_voice_skin_packages(out, manifest, jar_bytes, license_bytes, packaged_assets)
     return package
+
+
+def _build_voice_skin_packages(
+    out: Path,
+    base_manifest: dict,
+    jar_bytes: bytes,
+    license_bytes: bytes,
+    all_assets: list[tuple[str, bytes]],
+) -> None:
+    voice_assets = [
+        (name, raw)
+        for name, raw in all_assets
+        if name == "assets/voice-skin.png"
+        or name.startswith("assets/fonts/")
+        or name.startswith("assets/i18n/")
+    ]
+    for plugin_id, name, entry_class, description in VOICE_SKIN_VARIANTS:
+        voice_manifest = {
+            "schemaVersion": 1,
+            "apiVersion": 1,
+            "id": plugin_id,
+            "name": name,
+            "version": base_manifest["version"],
+            "minAndroidSdk": base_manifest["minAndroidSdk"],
+            "minAppVersion": base_manifest["minAppVersion"],
+            "entryClass": entry_class,
+            "description": description,
+            "author": base_manifest.get("author", "snosky"),
+            "license": base_manifest["license"],
+            "voiceSkinThumbnail": "voice-skin.png",
+            "capabilities": [
+                "overlay",
+                "host.read",
+                "ha",
+                "voice.skin",
+                "voice.text",
+                "voice.match",
+            ],
+            "settings": [
+                {
+                    "key": "language",
+                    "type": "select",
+                    "title": "Language",
+                    "default": "Auto",
+                    "options": ["Auto", "English", "Français"],
+                    "group": "General",
+                    "description": "Display language for Voice Skin labels. Auto follows Kiosk Satellite / device locale and Home Assistant language.",
+                },
+                {
+                    "key": "voiceShowTools",
+                    "type": "boolean",
+                    "title": "Show active tool badge",
+                    "default": True,
+                    "group": "Voice Assistant (Voice Skin)",
+                    "description": "Display a subtle badge when Home Assistant tools run during a voice turn.",
+                },
+            ],
+        }
+        validate_manifest_data(voice_manifest)
+        voice_manifest_bytes = json.dumps(
+            voice_manifest, ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8")
+        voice_package = out / f"{plugin_id}-{voice_manifest['version']}.zip"
+        with zipfile.ZipFile(voice_package, "w", zipfile.ZIP_DEFLATED) as archive:
+            _add_zip_entry(archive, "kiosk-satellite-plugin.json", voice_manifest_bytes)
+            _add_zip_entry(archive, "plugin.jar", jar_bytes)
+            _add_zip_entry(archive, "LICENSE", license_bytes)
+            for asset_name, raw in voice_assets:
+                _add_zip_entry(archive, asset_name, raw)
+
+        if voice_package.stat().st_size > MAX_PACKAGE_BYTES:
+            voice_package.unlink()
+            raise SystemExit(f"Plugin ZIP {voice_package.name} exceeds 4 MB")
+
+        voice_digest = hashlib.sha256(voice_package.read_bytes()).hexdigest()
+        voice_package.with_suffix(".zip.sha256").write_text(
+            f"{voice_digest}  {voice_package.name}\n", encoding="utf-8"
+        )
+        print(f"Package: {voice_package}\nSHA-256: {voice_digest}")
 
 
 if __name__ == "__main__":

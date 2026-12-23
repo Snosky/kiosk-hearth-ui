@@ -10,17 +10,13 @@
   "description": "Warm, tactile, multilingual Design System plugin for Kiosk Satellite native dashboards.",
   "author": "snosky",
   "license": "Apache-2.0",
-  "voiceSkinThumbnail": "voice-skin.png",
   "capabilities": [
     "dashboard.skin",
     "dashboard.card",
     "overlay",
     "entities",
     "host.read",
-    "ha",
-    "voice.skin",
-    "voice.text",
-    "voice.match"
+    "ha"
   ],
   "commands": [
     {
@@ -2698,15 +2694,7 @@
         "Français"
       ],
       "group": "General",
-      "description": "Display language for Hearth UI cards, clock date, modals, and Voice Skin. Auto follows Kiosk Satellite / device locale and Home Assistant language."
-    },
-    {
-      "key": "voiceShowTools",
-      "type": "boolean",
-      "title": "Show active tool badge",
-      "default": true,
-      "group": "Voice Assistant (Voice Skin)",
-      "description": "Display a subtle badge when Home Assistant tools run during a voice turn."
+      "description": "Display language for Hearth UI cards, clock date, and modals. Auto follows Kiosk Satellite / device locale and Home Assistant language."
     }
   ]
 }

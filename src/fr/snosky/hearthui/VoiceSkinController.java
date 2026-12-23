@@ -56,9 +56,19 @@ final class VoiceSkinController {
     private float textScale = 1.0f;
     private boolean reactive = true;
 
-    private final String paletteOption = HearthPalette.OPT_FOLLOW_KS;
+    private final String paletteOption;
     private String speakerName = "";
     private boolean showTools = true;
+
+    VoiceSkinController() {
+        this(HearthPalette.OPT_FOLLOW_KS);
+    }
+
+    VoiceSkinController(String paletteOption) {
+        this.paletteOption = (paletteOption != null && HearthPalette.isValidOption(paletteOption))
+            ? HearthPalette.normalizeOption(paletteOption)
+            : HearthPalette.OPT_WALNUT_HONEY;
+    }
 
     private Typeface cachedTypeface;
     private boolean typefaceAttempted;

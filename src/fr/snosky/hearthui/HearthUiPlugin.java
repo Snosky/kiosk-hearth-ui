@@ -17,7 +17,7 @@ import me.jxl.kiosk.plugins.PluginHost;
  *
  * <p>Provides:
  * <ul>
- *   <li>Warm Glass / Warm Matte organic Voice Skin ({@code voice.skin} + {@code voice.text})</li>
+ *   <li>Warm Glass / Warm Matte native dashboard skins and cards</li>
  *   <li>Live published card data ({@code data.i18n}, {@code data.clock}, {@code data.agenda})</li>
  *   <li>Interactive native modal overlays ({@code openDropdown}, {@code openAlarmKeypad},
  *       {@code openClimate})</li>
@@ -36,7 +36,6 @@ public final class HearthUiPlugin implements KioskPlugin {
     static final String CMD_REFRESH_AGENDA = "refreshAgenda";
     static final String CMD_BUTTON_BAR_TAP = "buttonBarTap";
 
-    private final VoiceSkinController voiceSkin = new VoiceSkinController();
     private final ModalOverlayController modalOverlay = new ModalOverlayController();
     private final AgendaController agenda = new AgendaController();
     private final AlarmKeypadStateController alarmKeypad = new AlarmKeypadStateController();
@@ -109,7 +108,6 @@ public final class HearthUiPlugin implements KioskPlugin {
             });
         } catch (UnsupportedOperationException | IllegalStateException ignored) {}
 
-        voiceSkin.start(host, this.rawSettings, this.compactDevice, this.i18n);
         modalOverlay.attach(host, HearthPalette.OPT_FOLLOW_KS, this.compactDevice, this.i18n);
         alarmKeypad.attach(host, this.i18n);
         agenda.attach(host, this.i18n, System.currentTimeMillis());
@@ -125,7 +123,6 @@ public final class HearthUiPlugin implements KioskPlugin {
         this.rawSettings = settings == null ? new HashMap<>() : new HashMap<>(settings);
         applyLanguageIfNeeded(true, false);
 
-        voiceSkin.configure(this.rawSettings, this.i18n);
         modalOverlay.configure(HearthPalette.OPT_FOLLOW_KS, this.i18n);
         alarmKeypad.configure(this.i18n);
         agenda.configure(this.i18n, System.currentTimeMillis());
@@ -257,9 +254,6 @@ public final class HearthUiPlugin implements KioskPlugin {
             String entityId = event.substring("ks.ha.entity.".length());
             modalOverlay.onEntityEvent(entityId, data);
         }
-        if (event.startsWith("ks.voice.")) {
-            voiceSkin.onEvent(event, data);
-        }
     }
 
     @Override
@@ -274,7 +268,6 @@ public final class HearthUiPlugin implements KioskPlugin {
         modalOverlay.close();
         alarmKeypad.detach();
         agenda.detach();
-        voiceSkin.stop();
         lastPublishedClock = null;
         cardStateSupported = false;
         clockCardShown = true;
@@ -285,16 +278,6 @@ public final class HearthUiPlugin implements KioskPlugin {
         activeLanguage = "";
         activeLocale = null;
         host = null;
-    }
-
-    /** Exposed for unit tests. */
-    synchronized String voiceSkinDrawnMode() {
-        return voiceSkin.drawnMode();
-    }
-
-    /** Exposed for unit tests. */
-    synchronized VoiceSkinState currentVoiceSkinState() {
-        return voiceSkin.snapshotState();
     }
 
     /** Exposed for unit tests. */
@@ -406,7 +389,6 @@ public final class HearthUiPlugin implements KioskPlugin {
         publishClockData(true);
 
         if (notifyControllers && controllersAttached) {
-            voiceSkin.setI18n(this.i18n);
             modalOverlay.configure(HearthPalette.OPT_FOLLOW_KS, this.i18n);
             agenda.configure(this.i18n, System.currentTimeMillis());
         }
@@ -494,7 +476,6 @@ public final class HearthUiPlugin implements KioskPlugin {
         boolean detected = detectSmallOrLowRam(info);
         if (detected != compactDevice) {
             compactDevice = detected;
-            voiceSkin.setCompactDevice(detected);
             modalOverlay.setCompactDevice(detected);
         }
         applyLanguageIfNeeded(false, true);

@@ -35,9 +35,13 @@ Modular, per-card configurable cards built for any Home Assistant setup:
 - **Hearth UI - Sensor** — Highlighted sensor value card (stacked/compact layout, unit toggle, decimal rounding, optional `last_changed`/custom subtitle, linear min/max gauge bar, typography controls, and semantic state rules).
 - **Hearth UI - Text & Template** — Auto-sizing (`rows: "auto"`) free text or multiline Home Assistant `{{ }}` template card with optional icon/title header, full typography controls, and semantic color variants.
 
-### 🎙️ 3. Organic Voice Skin (`voice.skin` + `voice.text` + `voice.match`)
+### 🎙️ 3. Four Themed Organic Voice Skin Plugins (`voice.skin` + `voice.text` + `voice.match`)
+- One dedicated companion Voice Skin plugin per Hearth UI color theme so you can assign them independently to **Assistant 1** and **Assistant 2** (with zero palette settings):
+  - `hearth-ui-voice-walnut-honey` — **Hearth UI - Walnut & Honey**
+  - `hearth-ui-voice-nocturnal-plum` — **Hearth UI - Nocturnal Plum**
+  - `hearth-ui-voice-bronze-espresso` — **Hearth UI - Bronze & Espresso**
+  - `hearth-ui-voice-warm-stone` — **Hearth UI - Warm Stone**
 - Smooth, reactive audio wave with live transcription, optional tool activity badge, and native Voice Match speaker badge (follows Kiosk Satellite's *Show who is talking* setting).
-- Automatically follows the active Kiosk Satellite dashboard skin (`KsTheme`) with zero palette configuration.
 
 ### 🤝 4. Designed to Complement Native Kiosk Satellite Cards
 Rather than duplicating features that Kiosk Satellite handles natively, Hearth UI skins automatically style and enhance Kiosk Satellite's built-in dashboard features:

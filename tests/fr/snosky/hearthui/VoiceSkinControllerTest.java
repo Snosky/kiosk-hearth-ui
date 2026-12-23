@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package fr.snosky.hearthui;
 
+import fr.snosky.hearthui.voice.BronzeEspressoVoicePlugin;
+import fr.snosky.hearthui.voice.NocturnalPlumVoicePlugin;
+import fr.snosky.hearthui.voice.WalnutHoneyVoicePlugin;
+import fr.snosky.hearthui.voice.WarmStoneVoicePlugin;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
@@ -265,16 +269,31 @@ public final class VoiceSkinControllerTest {
         assert HearthPalette.KEY_WARM_STONE.equals(HearthPalette.normalizeKey("warm-stone"));
         assert HearthPalette.speakerAccent("Alex", true) == HearthPalette.speakerAccent("  alex ", true);
 
-        // End-to-end through HearthUiPlugin
-        VoiceHost host = new VoiceHost();
-        HearthUiPlugin plugin = new HearthUiPlugin();
-        plugin.start(host, Collections.emptyMap());
-        plugin.onEvent("ks.voice.skin", map("selected", true));
-        plugin.onEvent("ks.voice.overlay", map("overlay", "docked"));
-        assert "docked".equals(plugin.voiceSkinDrawnMode());
-        assert HearthPalette.OPT_FOLLOW_KS.equals(plugin.currentVoiceSkinState().paletteOption);
-        plugin.stop();
-        assert host.overlays.isEmpty();
+        // End-to-end through each themed Voice Skin companion plugin
+        VoiceSkinPluginBase[] variants = new VoiceSkinPluginBase[] {
+            new WalnutHoneyVoicePlugin(),
+            new NocturnalPlumVoicePlugin(),
+            new BronzeEspressoVoicePlugin(),
+            new WarmStoneVoicePlugin()
+        };
+        String[] expectedPalettes = new String[] {
+            HearthPalette.OPT_WALNUT_HONEY,
+            HearthPalette.OPT_NOCTURNAL_PLUM,
+            HearthPalette.OPT_BRONZE_ESPRESSO,
+            HearthPalette.OPT_WARM_STONE
+        };
+        for (int i = 0; i < variants.length; i++) {
+            VoiceHost host = new VoiceHost();
+            VoiceSkinPluginBase plugin = variants[i];
+            plugin.start(host, Collections.emptyMap());
+            plugin.onEvent("ks.voice.skin", map("selected", true));
+            plugin.onEvent("ks.voice.overlay", map("overlay", "docked"));
+            assert "docked".equals(plugin.voiceSkinDrawnMode());
+            assert expectedPalettes[i].equals(plugin.currentVoiceSkinState().paletteOption)
+                : expectedPalettes[i] + " vs " + plugin.currentVoiceSkinState().paletteOption;
+            plugin.stop();
+            assert host.overlays.isEmpty();
+        }
     }
 
     private static void testDistanceLegibilityTypography() {

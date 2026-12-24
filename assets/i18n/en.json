@@ -113,6 +113,8 @@
     "media_state_buffering": "Buffering",
     "media_state_idle": "Idle",
     "media_state_off": "Off",
-    "media_muted": "Muted"
+    "media_muted": "Muted",
+    "qr_title_default": "QR Code",
+    "qr_empty": "No QR image configured"
   }
 }

@@ -1,0 +1,96 @@
+{
+  "type": "box",
+  "padding": 0,
+  "fill": "transparent",
+  "let": {
+    "pad": "=config.padding != null && config.padding >= 0 ? config.padding : 12",
+    "ent": "=config.image_entity != null && config.image_entity != '' ? config.image_entity : ''",
+    "ent_pic": "=ent != '' ? (attr(ent, 'entity_picture') ?? '') : ''",
+    "url": "=config.image_url != null && config.image_url != '' ? config.image_url : ''",
+    "src": "=ent_pic != '' ? ent_pic : url",
+    "has_src": "=src != ''",
+    "qr_px": "=config.qr_size != null && config.qr_size > 0 ? config.qr_size : 160",
+    "use_frame": "=config.show_frame != false",
+    "card_title": "=config.title != null && config.title != '' ? config.title : ''",
+    "card_sub": "=config.subtitle != null && config.subtitle != '' ? config.subtitle : ''",
+    "empty_msg": "=data.i18n.qr_empty ?? 'No QR image configured'"
+  },
+  "child": {
+    "type": "box",
+    "fill": "=skin.card",
+    "border": "=skin.border",
+    "border_width": 1,
+    "radius": "=size.radius",
+    "padding": "=pad",
+    "child": {
+      "type": "column",
+      "fill": true,
+      "align": "center",
+      "justify": "center",
+      "gap": 8,
+      "children": [
+        {
+          "type": "text",
+          "text": "=card_title",
+          "size": "=size.title",
+          "weight": "semibold",
+          "color": "=skin.text",
+          "align": "center",
+          "max_lines": 1,
+          "visible": "=card_title != ''"
+        },
+        {
+          "type": "box",
+          "fill": "=use_frame ? '#ffffff' : 'transparent'",
+          "border": "=use_frame ? skin.border : 'transparent'",
+          "border_width": "=use_frame ? 1 : 0",
+          "radius": 14,
+          "padding": "=use_frame ? 10 : 0",
+          "align": "center",
+          "visible": "=has_src",
+          "child": {
+            "type": "image",
+            "src": "=src",
+            "width": "=qr_px",
+            "height": "=qr_px",
+            "fit": "contain",
+            "radius": 6
+          }
+        },
+        {
+          "type": "column",
+          "align": "center",
+          "justify": "center",
+          "gap": 6,
+          "padding": 16,
+          "visible": "=!has_src",
+          "children": [
+            {
+              "type": "icon",
+              "icon": "mdi:qrcode",
+              "size": 36,
+              "color": "=skin.muted"
+            },
+            {
+              "type": "text",
+              "text": "=empty_msg",
+              "size": "=size.state",
+              "color": "=skin.muted",
+              "align": "center",
+              "max_lines": 2
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "=card_sub",
+          "size": "=size.state",
+          "color": "=skin.muted",
+          "align": "center",
+          "max_lines": 2,
+          "visible": "=card_sub != ''"
+        }
+      ]
+    }
+  }
+}

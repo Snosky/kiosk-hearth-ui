@@ -113,6 +113,8 @@
     "media_state_buffering": "Chargement",
     "media_state_idle": "Inactif",
     "media_state_off": "Éteint",
-    "media_muted": "Muet"
+    "media_muted": "Muet",
+    "qr_title_default": "Code QR",
+    "qr_empty": "Aucune image QR configurée"
   }
 }

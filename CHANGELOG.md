@@ -4,9 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.9.1 (2026-12-23)</small>
+## 0.10.0 (2026-12-24)
 
-* fix(manifest): use valid controls group for media-player card ([6ca944e](https://github.com/Snosky/kiosk-hearth-ui/commit/6ca944e))
+* feat(cards): add inline QR code card ([d789a88](https://github.com/Snosky/kiosk-hearth-ui/commit/d789a88))
+* test: enforce valid dashboard card groups in manifest ([3dd65d8](https://github.com/Snosky/kiosk-hearth-ui/commit/3dd65d8))
 
 ## 0.9.0 (2026-12-23)
 

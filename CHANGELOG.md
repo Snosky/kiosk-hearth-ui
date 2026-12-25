@@ -4,6 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## <small>0.10.1 (2026-12-25)</small>
+
+* fix(cards): fix media-player artwork src, layout fill, slider height, and add show_title ([94e2457](https://github.com/Snosky/kiosk-hearth-ui/commit/94e2457))
+
 ## 0.10.0 (2026-12-24)
 
 * feat(cards): add inline QR code card ([d789a88](https://github.com/Snosky/kiosk-hearth-ui/commit/d789a88))

@@ -2664,9 +2664,15 @@
             "default": true
           },
           {
+            "key": "show_title",
+            "type": "switch",
+            "name": "Title",
+            "default": true
+          },
+          {
             "key": "show_source",
             "type": "switch",
-            "name": "Source badge",
+            "name": "Source tag",
             "default": true
           },
           {

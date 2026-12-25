@@ -156,6 +156,7 @@ class AssetsTest(unittest.TestCase):
             "volume_min",
             "volume_max",
             "show_power",
+            "show_title",
             "show_source",
             "padding",
         ):
@@ -166,6 +167,10 @@ class AssetsTest(unittest.TestCase):
         self.assertEqual(tpl.get("fill"), "transparent")
         self.assertIn("color(skin.dark ?", raw)
         self.assertIn('"type": "slider"', raw)
+        self.assertIn('"src": "=artwork_url"', raw)
+        self.assertNotIn('"source": "=artwork_url"', raw)
+        self.assertIn('"height": 22', raw)
+        self.assertIn("config.show_title", raw)
         for service in (
             "media_player.media_play_pause",
             "media_player.media_previous_track",

@@ -35,14 +35,15 @@
     "show_ctrl": "=config.show_controls != false",
     "show_prog": "=config.show_progress != false && !is_off && dur > 0",
     "show_vol": "=config.show_volume != false && !is_off",
-    "show_pwr": "=config.show_power != false",
-    "show_src": "=config.show_source != false && source_name != '' && !is_off"
+    "show_power": "=config.show_power != false",
+    "show_src": "=config.show_source != false && source_name != '' && !is_off",
+    "show_ttl": "=config.show_title != false"
   },
   "child": {
     "type": "box",
+    "fill": "=card_fill",
     "padding": 0,
     "radius": "=size.radius",
-    "fill": "=card_fill",
     "border": "=card_border",
     "border_width": 1,
     "clip": true,
@@ -52,11 +53,18 @@
       "children": [
         {
           "type": "box",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0
+          },
           "padding": "=pad",
           "visible": "=layout_mode == 'compact'",
           "child": {
             "type": "column",
             "fill": true,
+            "justify": "center",
             "gap": 8,
             "children": [
               {
@@ -84,7 +92,7 @@
                       "children": [
                         {
                           "type": "image",
-                          "source": "=artwork_url",
+                          "src": "=artwork_url",
                           "width": 44,
                           "height": 44,
                           "radius": 12,
@@ -104,6 +112,7 @@
                   {
                     "type": "column",
                     "flex": 1,
+                    "align": "start",
                     "gap": 1,
                     "tap": {
                       "action": "more-info",
@@ -116,6 +125,7 @@
                         "size": 14,
                         "weight": "bold",
                         "color": "=is_off ? skin.muted : skin.text",
+                        "align": "start",
                         "max_lines": 1
                       },
                       {
@@ -123,6 +133,7 @@
                         "text": "=is_off ? display_name : sub_line",
                         "size": 11,
                         "color": "skin.muted",
+                        "align": "start",
                         "max_lines": 1
                       }
                     ]
@@ -221,6 +232,12 @@
         },
         {
           "type": "column",
+          "position": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0
+          },
           "fill": true,
           "gap": 0,
           "visible": "=layout_mode != 'compact'",
@@ -240,7 +257,7 @@
                 "children": [
                   {
                     "type": "image",
-                    "source": "=artwork_url",
+                    "src": "=artwork_url",
                     "position": {
                       "left": 0,
                       "top": 0,
@@ -311,7 +328,7 @@
                         "border": "skin.border",
                         "border_width": 1,
                         "align": "center",
-                        "visible": "=show_pwr",
+                        "visible": "=show_power",
                         "tap": {
                           "action": "perform-action",
                           "perform_action": "media_player.toggle",
@@ -333,22 +350,24 @@
             },
             {
               "type": "box",
+              "flex": 1,
               "padding": "=pad",
               "child": {
                 "type": "column",
                 "fill": true,
-                "gap": 10,
+                "justify": "space-between",
+                "gap": 8,
                 "children": [
                   {
                     "type": "row",
                     "fill": true,
                     "align": "center",
-                    "gap": 10,
+                    "gap": 12,
                     "children": [
                       {
                         "type": "box",
-                        "width": 54,
-                        "height": 54,
+                        "width": 58,
+                        "height": 58,
                         "radius": 14,
                         "fill": "=is_playing ? alpha(skin.primary, skin.dark ? 0.22 : 0.16) : skin.box",
                         "border": "=is_playing ? alpha(skin.primary, skin.dark ? 0.48 : 0.40) : skin.border",
@@ -365,19 +384,32 @@
                           "children": [
                             {
                               "type": "image",
-                              "source": "=artwork_url",
-                              "width": 54,
-                              "height": 54,
-                              "radius": 14,
+                              "src": "=artwork_url",
+                              "position": {
+                                "left": 0,
+                                "top": 0,
+                                "right": 0,
+                                "bottom": 0
+                              },
                               "fit": "cover",
                               "visible": "=has_artwork"
                             },
                             {
-                              "type": "icon",
-                              "icon": "=display_icon",
-                              "size": 24,
-                              "color": "=is_playing ? skin.primary : skin.muted",
-                              "visible": "=!has_artwork"
+                              "type": "box",
+                              "position": {
+                                "left": 0,
+                                "top": 0,
+                                "right": 0,
+                                "bottom": 0
+                              },
+                              "align": "center",
+                              "visible": "=!has_artwork",
+                              "child": {
+                                "type": "icon",
+                                "icon": "=display_icon",
+                                "size": 24,
+                                "color": "=is_playing ? skin.primary : skin.muted"
+                              }
                             }
                           ]
                         }
@@ -385,6 +417,8 @@
                       {
                         "type": "column",
                         "flex": 1,
+                        "align": "start",
+                        "justify": "center",
                         "gap": 2,
                         "tap": {
                           "action": "more-info",
@@ -393,8 +427,10 @@
                         "children": [
                           {
                             "type": "row",
+                            "fill": true,
                             "align": "center",
                             "gap": 6,
+                            "visible": "=layout_mode != 'artwork' && (show_ttl || show_src)",
                             "children": [
                               {
                                 "type": "text",
@@ -403,7 +439,9 @@
                                 "size": 11,
                                 "weight": "semibold",
                                 "color": "skin.muted",
-                                "max_lines": 1
+                                "align": "start",
+                                "max_lines": 1,
+                                "visible": "=show_ttl"
                               },
                               {
                                 "type": "box",
@@ -415,7 +453,7 @@
                                 "fill": "=is_playing ? alpha(skin.primary, skin.dark ? 0.20 : 0.14) : skin.box",
                                 "border": "=is_playing ? alpha(skin.primary, skin.dark ? 0.45 : 0.36) : skin.border",
                                 "border_width": 1,
-                                "visible": "=layout_mode != 'artwork' && show_src",
+                                "visible": "=show_src",
                                 "child": {
                                   "type": "text",
                                   "text": "=source_name",
@@ -433,6 +471,7 @@
                             "size": 16,
                             "weight": "bold",
                             "color": "=is_off ? skin.muted : skin.text",
+                            "align": "start",
                             "max_lines": 1
                           },
                           {
@@ -440,6 +479,7 @@
                             "text": "=is_off ? status_label : (media_artist != '' ? media_artist : status_label)",
                             "size": 12,
                             "color": "skin.muted",
+                            "align": "start",
                             "max_lines": 1
                           }
                         ]
@@ -453,7 +493,7 @@
                         "border": "=is_off ? skin.border : alpha(skin.primary, skin.dark ? 0.44 : 0.36)",
                         "border_width": 1,
                         "align": "center",
-                        "visible": "=layout_mode != 'artwork' && show_pwr",
+                        "visible": "=layout_mode != 'artwork' && show_power",
                         "tap": {
                           "action": "perform-action",
                           "perform_action": "media_player.toggle",
@@ -473,7 +513,7 @@
                   {
                     "type": "progress",
                     "value": "=progress_val",
-                    "height": 5,
+                    "height": 4,
                     "radius": 4,
                     "color": "skin.primary",
                     "track": "skin.box",
@@ -485,13 +525,13 @@
                     "fill": true,
                     "align": "center",
                     "justify": "center",
-                    "gap": 8,
+                    "gap": 10,
                     "visible": "=show_ctrl",
                     "children": [
                       {
                         "type": "box",
-                        "width": 46,
-                        "height": 46,
+                        "width": 44,
+                        "height": 44,
                         "radius": 14,
                         "fill": "skin.box",
                         "border": "skin.border",
@@ -507,14 +547,14 @@
                         "child": {
                           "type": "icon",
                           "icon": "mdi:skip-previous",
-                          "size": 22,
+                          "size": 20,
                           "color": "skin.text"
                         }
                       },
                       {
                         "type": "box",
-                        "width": 56,
-                        "height": 46,
+                        "width": 52,
+                        "height": 44,
                         "radius": 14,
                         "fill": "=is_playing ? skin.primary : alpha(skin.primary, skin.dark ? 0.22 : 0.16)",
                         "border": "=is_playing ? skin.primary : alpha(skin.primary, skin.dark ? 0.48 : 0.40)",
@@ -530,14 +570,14 @@
                         "child": {
                           "type": "icon",
                           "icon": "=is_playing ? 'mdi:pause' : 'mdi:play'",
-                          "size": 24,
+                          "size": 22,
                           "color": "=is_playing ? color(skin.dark ? '#1a1208' : '#ffffff') : skin.primary"
                         }
                       },
                       {
                         "type": "box",
-                        "width": 46,
-                        "height": 46,
+                        "width": 44,
+                        "height": 44,
                         "radius": 14,
                         "fill": "skin.box",
                         "border": "skin.border",
@@ -553,7 +593,7 @@
                         "child": {
                           "type": "icon",
                           "icon": "mdi:skip-next",
-                          "size": 22,
+                          "size": 20,
                           "color": "skin.text"
                         }
                       }
@@ -563,7 +603,7 @@
                     "type": "row",
                     "fill": true,
                     "align": "center",
-                    "gap": 10,
+                    "gap": 8,
                     "visible": "=show_vol",
                     "children": [
                       {
@@ -571,8 +611,8 @@
                         "width": 44,
                         "height": 44,
                         "radius": 12,
-                        "fill": "=is_muted ? alpha(skin.primary, skin.dark ? 0.20 : 0.14) : skin.box",
-                        "border": "=is_muted ? alpha(skin.primary, skin.dark ? 0.44 : 0.36) : skin.border",
+                        "fill": "=is_muted ? alpha(skin.primary, skin.dark ? 0.20 : 0.14) : 'transparent'",
+                        "border": "=is_muted ? alpha(skin.primary, skin.dark ? 0.44 : 0.36) : 'transparent'",
                         "border_width": 1,
                         "align": "center",
                         "tap": {
@@ -588,13 +628,15 @@
                         "child": {
                           "type": "icon",
                           "icon": "=is_muted ? 'mdi:volume-off' : (vol_pct < 35 ? 'mdi:volume-low' : (vol_pct < 70 ? 'mdi:volume-medium' : 'mdi:volume-high'))",
-                          "size": 19,
-                          "color": "=is_muted ? skin.primary : skin.text"
+                          "size": 20,
+                          "color": "=is_muted ? skin.primary : skin.muted"
                         }
                       },
                       {
                         "type": "slider",
                         "flex": 1,
+                        "height": 22,
+                        "radius": 999,
                         "value": "=is_muted ? vol_min : clamp(vol_raw, vol_min, vol_max)",
                         "min": "=vol_min",
                         "max": "=vol_max",
@@ -614,6 +656,7 @@
                       },
                       {
                         "type": "text",
+                        "width": 36,
                         "text": "=is_muted ? (data.i18n.media_muted ?? 'Muted') : (vol_pct + '%')",
                         "size": 11,
                         "weight": "semibold",

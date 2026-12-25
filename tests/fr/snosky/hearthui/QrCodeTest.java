@@ -11,6 +11,7 @@ public final class QrCodeTest {
         testWifiPayload();
         testVCardPayload();
         testImageModeReturnsEmpty();
+        testParseColor();
         testEncoderStructureAndVersions();
         testEncoderRejectsInvalidInputs();
         System.out.println("QrCodeTest passed.");
@@ -99,6 +100,16 @@ public final class QrCodeTest {
         args.put("mode", "image");
         args.put("content", "https://example.com");
         assertEq("", QrCodePayload.fromArgs(args), "image mode ignored");
+    }
+
+    private static void testParseColor() {
+        // Kiosk Satellite sends CSS #RRGGBBAA (alpha last), not Android #AARRGGBB
+        assertEq(0xFFD49B6A, QrCodePayload.parseColor("#d49b6aff", 0xFF111111), "css RRGGBBAA bronze");
+        assertEq(0x80D49B6A, QrCodePayload.parseColor("#d49b6a80", 0xFF111111), "css RRGGBBAA semi-transparent");
+        assertEq(0xFFD49B6A, QrCodePayload.parseColor("#d49b6a", 0xFF111111), "css RRGGBB bronze");
+        assertEq(0xFFAABBCC, QrCodePayload.parseColor("#abc", 0xFF111111), "css RGB shorthand");
+        assertEq(0xFFD49B6A, QrCodePayload.parseColor(Integer.valueOf(0xFFD49B6A), 0xFF111111), "packed int");
+        assertEq(0xFF111111, QrCodePayload.parseColor("invalid", 0xFF111111), "fallback on invalid");
     }
 
     private static void testEncoderStructureAndVersions() {

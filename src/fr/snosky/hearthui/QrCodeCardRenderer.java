@@ -122,7 +122,7 @@ public final class QrCodeCardRenderer implements CardRenderer {
     private boolean applyArgs(Map<String, Object> args) {
         String payload = QrCodePayload.fromArgs(args);
         boolean nextShowFrame = args != null && QrCodePayload.bool(args, "show_frame", false);
-        int nextFg = args == null ? DEFAULT_FG : parseColor(args.get("fg_color"), DEFAULT_FG);
+        int nextFg = args == null ? DEFAULT_FG : QrCodePayload.parseColor(args.get("fg_color"), DEFAULT_FG);
 
         boolean styleChanged = nextShowFrame != showFrame || nextFg != fgColor;
         showFrame = nextShowFrame;
@@ -146,34 +146,5 @@ public final class QrCodeCardRenderer implements CardRenderer {
             encodeError = true;
         }
         return true;
-    }
-
-    /** Parses a packed ARGB integer/long or hex string ({@code #RGB}, {@code #RRGGBB}, {@code #AARRGGBB}). */
-    static int parseColor(Object raw, int fallback) {
-        if (raw == null) return fallback;
-        if (raw instanceof Number) {
-            return ((Number) raw).intValue();
-        }
-        String s = String.valueOf(raw).trim();
-        if (s.isEmpty() || "null".equalsIgnoreCase(s)) return fallback;
-        if (s.charAt(0) == '#') {
-            String hex = s.substring(1);
-            if (hex.length() == 3) {
-                char r = hex.charAt(0);
-                char g = hex.charAt(1);
-                char b = hex.charAt(2);
-                hex = "FF" + r + r + g + g + b + b;
-            } else if (hex.length() == 6) {
-                hex = "FF" + hex;
-            } else if (hex.length() != 8) {
-                return fallback;
-            }
-            try {
-                return (int) Long.parseLong(hex, 16);
-            } catch (NumberFormatException ignored) {
-                return fallback;
-            }
-        }
-        return fallback;
     }
 }

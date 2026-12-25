@@ -213,4 +213,45 @@ public final class QrCodePayload {
         if (val instanceof Number) return ((Number) val).intValue() != 0;
         return fallback;
     }
+
+    /**
+     * Parses a packed ARGB integer/long or CSS hex string ({@code #RGB}, {@code #RRGGBB}, {@code #RRGGBBAA})
+     * into an Android packed ARGB color int ({@code 0xAARRGGBB}).
+     *
+     * <p>Kiosk Satellite serializes color tokens in CSS {@code #RRGGBBAA} order (alpha last).
+     */
+    public static int parseColor(Object raw, int fallback) {
+        if (raw == null) return fallback;
+        if (raw instanceof Number) {
+            return ((Number) raw).intValue();
+        }
+        String s = String.valueOf(raw).trim();
+        if (s.isEmpty() || "null".equalsIgnoreCase(s)) return fallback;
+        if (s.charAt(0) == '#') {
+            String hex = s.substring(1);
+            try {
+                if (hex.length() == 3) {
+                    int r = Integer.parseInt(hex.substring(0, 1), 16) * 17;
+                    int g = Integer.parseInt(hex.substring(1, 2), 16) * 17;
+                    int b = Integer.parseInt(hex.substring(2, 3), 16) * 17;
+                    return (0xFF << 24) | (r << 16) | (g << 8) | b;
+                }
+                if (hex.length() == 6) {
+                    int rgb = Integer.parseInt(hex, 16);
+                    return (0xFF << 24) | rgb;
+                }
+                if (hex.length() == 8) {
+                    // CSS #RRGGBBAA -> Android 0xAARRGGBB
+                    int r = Integer.parseInt(hex.substring(0, 2), 16);
+                    int g = Integer.parseInt(hex.substring(2, 4), 16);
+                    int b = Integer.parseInt(hex.substring(4, 6), 16);
+                    int a = Integer.parseInt(hex.substring(6, 8), 16);
+                    return (a << 24) | (r << 16) | (g << 8) | b;
+                }
+            } catch (NumberFormatException ignored) {
+                return fallback;
+            }
+        }
+        return fallback;
+    }
 }

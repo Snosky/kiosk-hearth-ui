@@ -115,6 +115,6 @@
     "media_state_off": "Off",
     "media_muted": "Muted",
     "qr_title_default": "QR Code",
-    "qr_empty": "No QR image configured"
+    "qr_empty": "No QR content configured"
   }
 }

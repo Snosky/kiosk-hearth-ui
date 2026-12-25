@@ -289,5 +289,49 @@ class AssetsTest(unittest.TestCase):
                     self.assertEqual(depth, 0, f"Unbalanced '(' in {filename}: {text}")
 
 
+    def test_qr_code_card_supports_auto_generation(self) -> None:
+        manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
+        cards_by_key = {card["key"]: card for card in manifest["dashboard"]["cards"]}
+        self.assertIn("qr-code", cards_by_key)
+        setting_keys = {s["key"] for s in cards_by_key["qr-code"].get("settings", [])}
+        for key in (
+            "content",
+            "image_entity",
+            "image_url",
+            "qr_size",
+            "show_frame",
+            "padding",
+        ):
+            self.assertIn(key, setting_keys)
+
+        raw = (ROOT / "assets" / "cards" / "hearth-qr-code.json").read_text(encoding="utf-8")
+        tpl = json.loads(raw)
+        self.assertEqual(tpl.get("fill"), "transparent")
+        self.assertIn('"type": "texture"', raw)
+        self.assertIn('"renderer": "qr_code"', raw)
+        self.assertIn('"type": "image"', raw)
+
+        def iter_strings(node):
+            if isinstance(node, str):
+                yield node
+            elif isinstance(node, dict):
+                for val in node.values():
+                    yield from iter_strings(val)
+            elif isinstance(node, list):
+                for item in node:
+                    yield from iter_strings(item)
+
+        for text in iter_strings(tpl):
+            if text.startswith("="):
+                depth = 0
+                for ch in text:
+                    if ch == "(":
+                        depth += 1
+                    elif ch == ")":
+                        depth -= 1
+                        self.assertGreaterEqual(depth, 0, f"Unbalanced ')' in hearth-qr-code.json: {text}")
+                self.assertEqual(depth, 0, f"Unbalanced '(' in hearth-qr-code.json: {text}")
+
+
 if __name__ == "__main__":
     unittest.main()

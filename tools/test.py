@@ -45,11 +45,15 @@ def run_pure_jvm_java_tests(sdk_jar: Path) -> None:
     pure_sources = [
         ROOT / "src/fr/snosky/hearthui/HearthI18n.java",
         ROOT / "src/fr/snosky/hearthui/HearthPalette.java",
+        ROOT / "src/fr/snosky/hearthui/QrCodeEncoder.java",
+        ROOT / "src/fr/snosky/hearthui/QrCodePayload.java",
         ROOT / "tests/fr/snosky/hearthui/HearthI18nTest.java",
+        ROOT / "tests/fr/snosky/hearthui/QrCodeTest.java",
     ]
     existing_sources = [str(p) for p in pure_sources if p.is_file()]
     pure_classes = [
         "fr.snosky.hearthui.HearthI18nTest",
+        "fr.snosky.hearthui.QrCodeTest",
     ]
     print("Android SDK not installed; running pure-JVM Java tests against dist/kiosk-plugin-sdk-1.jar.")
     with tempfile.TemporaryDirectory(prefix="hearth-ui-jvm-test-") as directory:
@@ -110,6 +114,7 @@ def run_java_tests(requested_platform: str | None) -> None:
     ]
     test_classes = [
         "fr.snosky.hearthui.HearthI18nTest",
+        "fr.snosky.hearthui.QrCodeTest",
         "fr.snosky.hearthui.VoiceSkinControllerTest",
         "fr.snosky.hearthui.ModalOverlayControllerTest",
         "fr.snosky.hearthui.AgendaControllerTest",

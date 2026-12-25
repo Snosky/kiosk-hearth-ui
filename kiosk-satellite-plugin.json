@@ -2694,7 +2694,7 @@
       {
         "key": "qr-code",
         "name": "Hearth UI - QR Code",
-        "description": "Inline QR code card from a Home Assistant image/camera entity or local URL.",
+        "description": "Offline QR generator or image.",
         "icon": "mdi:qrcode",
         "group": "information",
         "template": "cards/hearth-qr-code.json",
@@ -2704,9 +2704,14 @@
         },
         "settings": [
           {
+            "key": "content",
+            "type": "text",
+            "name": "Content (URL/Wi-Fi/vCard)"
+          },
+          {
             "key": "image_entity",
             "type": "entity",
-            "name": "QR image entity",
+            "name": "Image entity",
             "domains": [
               "image",
               "camera"
@@ -2715,7 +2720,7 @@
           {
             "key": "image_url",
             "type": "text",
-            "name": "Image URL (optional)"
+            "name": "Image URL"
           },
           {
             "key": "title",
@@ -2739,7 +2744,7 @@
           {
             "key": "show_frame",
             "type": "switch",
-            "name": "White quiet-zone frame",
+            "name": "White frame",
             "default": true
           },
           {

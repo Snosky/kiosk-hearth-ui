@@ -113,6 +113,10 @@ public final class HearthUiPlugin implements KioskPlugin {
         agenda.attach(host, this.i18n, System.currentTimeMillis());
         this.controllersAttached = true;
 
+        try {
+            host.publishCardRenderer(QrCodeCardRenderer.RENDERER_KEY, QrCodeCardRenderer::new);
+        } catch (UnsupportedOperationException | IllegalStateException ignored) {}
+
         fetchHaConfig();
         startTickerThread();
     }
@@ -268,6 +272,9 @@ public final class HearthUiPlugin implements KioskPlugin {
         modalOverlay.close();
         alarmKeypad.detach();
         agenda.detach();
+        try {
+            host.removeCardRenderer(QrCodeCardRenderer.RENDERER_KEY);
+        } catch (UnsupportedOperationException | IllegalStateException ignored) {}
         lastPublishedClock = null;
         cardStateSupported = false;
         clockCardShown = true;

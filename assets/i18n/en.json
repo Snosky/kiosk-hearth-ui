@@ -115,6 +115,11 @@
     "media_state_off": "Off",
     "media_muted": "Muted",
     "qr_title_default": "QR Code",
-    "qr_empty": "No QR content configured"
+    "qr_empty": "No QR content configured",
+    "queue_title_default": "Playlist",
+    "queue_title_up_next": "Up next",
+    "queue_empty": "Queue is empty.",
+    "queue_track_untitled": "Untitled",
+    "queue_overflow_suffix": " more · tap for player"
   }
 }

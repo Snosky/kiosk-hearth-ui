@@ -115,6 +115,11 @@
     "media_state_off": "Éteint",
     "media_muted": "Muet",
     "qr_title_default": "Code QR",
-    "qr_empty": "Aucun contenu QR configuré"
+    "qr_empty": "Aucun contenu QR configuré",
+    "queue_title_default": "Playlist",
+    "queue_title_up_next": "À suivre",
+    "queue_empty": "La file d’attente est vide.",
+    "queue_track_untitled": "Sans titre",
+    "queue_overflow_suffix": " autre(s) · toucher pour le lecteur"
   }
 }

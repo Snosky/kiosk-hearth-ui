@@ -1,0 +1,222 @@
+{
+  "type": "box",
+  "padding": "=config.padding != null && config.padding >= 0 ? config.padding : 12",
+  "let": {
+    "raw_queue": "=player.queue ?? []",
+    "show_curr": "=config.show_current != false",
+    "show_art": "=config.show_artwork != false",
+    "show_dur": "=config.show_duration != false",
+    "max_n": "=clamp(num(config.max_items) ?? 5, 1, 20)",
+    "start_idx": "=show_curr ? 0 : 1",
+    "scoped_queue": "=len(raw_queue) > start_idx ? slice(raw_queue, start_idx, len(raw_queue)) : []",
+    "visible_items": "=slice(scoped_queue, 0, max_n)",
+    "total_count": "=len(scoped_queue)",
+    "overflow_count": "=total_count > max_n ? total_count - max_n : 0",
+    "up_next_count": "=num(player.up_next) ?? (len(raw_queue) > 0 ? len(raw_queue) - 1 : 0)",
+    "badge_count": "=show_curr ? len(raw_queue) : up_next_count"
+  },
+  "child": {
+    "type": "column",
+    "fill": true,
+    "gap": 8,
+    "children": [
+      {
+        "type": "row",
+        "fill": true,
+        "align": "center",
+        "gap": 8,
+        "tap": {
+          "action": "player",
+          "command": "now_playing"
+        },
+        "children": [
+          {
+            "type": "icon",
+            "icon": "mdi:playlist-music",
+            "size": 18,
+            "color": "skin.primary"
+          },
+          {
+            "type": "text",
+            "text": "=config.title != null && config.title != '' ? config.title : (show_curr ? (data.i18n.queue_title_default ?? 'Playlist') : (data.i18n.queue_title_up_next ?? 'Up next'))",
+            "size": 15,
+            "weight": "bold",
+            "color": "skin.muted",
+            "flex": 1,
+            "max_lines": 1
+          },
+          {
+            "type": "box",
+            "padding": [
+              4,
+              10
+            ],
+            "radius": 999,
+            "fill": "=badge_count > 0 ? alpha(skin.primary, 0.2) : skin.box",
+            "child": {
+              "type": "text",
+              "text": "='' + badge_count",
+              "size": 12,
+              "weight": "bold",
+              "color": "=badge_count > 0 ? skin.primary : skin.muted"
+            }
+          },
+          {
+            "type": "icon",
+            "icon": "mdi:chevron-right",
+            "size": 17,
+            "color": "skin.muted"
+          }
+        ]
+      },
+      {
+        "type": "box",
+        "padding": [
+          12,
+          14
+        ],
+        "radius": 12,
+        "fill": "skin.box",
+        "border": "skin.border",
+        "border_width": 1,
+        "visible": "=total_count == 0",
+        "tap": {
+          "action": "player",
+          "command": "now_playing"
+        },
+        "child": {
+          "type": "text",
+          "text": "=data.i18n.queue_empty ?? 'Queue is empty.'",
+          "size": 13,
+          "color": "skin.muted",
+          "max_lines": 2
+        }
+      },
+      {
+        "type": "repeat",
+        "direction": "column",
+        "items": "=visible_items",
+        "gap": 6,
+        "visible": "=total_count > 0",
+        "template": {
+          "type": "box",
+          "padding": [
+            8,
+            10
+          ],
+          "radius": 12,
+          "fill": "=item.current == true ? alpha(skin.primary, skin.dark ? 0.16 : 0.12) : skin.box",
+          "border": "=item.current == true ? alpha(skin.primary, skin.dark ? 0.44 : 0.36) : skin.border",
+          "border_width": 1,
+          "let": {
+            "is_curr": "=item.current == true",
+            "art_url": "=item.artwork ?? ''",
+            "has_art": "=show_art && art_url != ''",
+            "dur_s": "=floor(num(item.duration) ?? 0)",
+            "dur_min": "=floor(dur_s / 60)",
+            "dur_rem": "=dur_s % 60",
+            "dur_txt": "=dur_s > 0 ? (dur_min + ':' + (dur_rem < 10 ? '0' : '') + dur_rem) : ''"
+          },
+          "tap": {
+            "action": "player",
+            "command": "play_item",
+            "id": "=item.id"
+          },
+          "child": {
+            "type": "row",
+            "fill": true,
+            "align": "center",
+            "gap": 10,
+            "children": [
+              {
+                "type": "box",
+                "width": 36,
+                "height": 36,
+                "radius": 8,
+                "clip": true,
+                "fill": "=is_curr ? alpha(skin.primary, skin.dark ? 0.24 : 0.18) : alpha(skin.text, skin.dark ? 0.08 : 0.06)",
+                "border": "=is_curr ? alpha(skin.primary, skin.dark ? 0.48 : 0.38) : 'transparent'",
+                "border_width": 1,
+                "visible": "=show_art",
+                "child": {
+                  "type": "stack",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "icon": "=is_curr ? 'mdi:volume-high' : 'mdi:music-note'",
+                      "size": 18,
+                      "color": "=is_curr ? skin.primary : skin.muted",
+                      "align": "center",
+                      "visible": "=!has_art"
+                    },
+                    {
+                      "type": "image",
+                      "src": "=art_url",
+                      "position": {
+                        "left": 0,
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0
+                      },
+                      "fit": "cover",
+                      "visible": "=has_art"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "icon",
+                "icon": "=is_curr ? 'mdi:volume-high' : 'mdi:music-note'",
+                "size": 16,
+                "color": "=is_curr ? skin.primary : skin.muted",
+                "visible": "=!show_art"
+              },
+              {
+                "type": "column",
+                "flex": 1,
+                "gap": 2,
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "=item.title != null && item.title != '' ? item.title : (data.i18n.queue_track_untitled ?? 'Untitled')",
+                    "size": 13,
+                    "weight": "=is_curr ? 'bold' : 'semibold'",
+                    "color": "=is_curr ? skin.primary : skin.text",
+                    "max_lines": 1
+                  },
+                  {
+                    "type": "text",
+                    "text": "=item.artist ?? ''",
+                    "size": 12,
+                    "color": "skin.muted",
+                    "max_lines": 1,
+                    "visible": "=(item.artist ?? '') != ''"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "=dur_txt",
+                "size": 12,
+                "color": "=is_curr ? skin.primary : skin.muted",
+                "visible": "=show_dur && dur_txt != ''"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "text",
+        "text": "='+' + overflow_count + (data.i18n.queue_overflow_suffix ?? ' more')",
+        "size": 12,
+        "weight": "medium",
+        "color": "skin.muted",
+        "visible": "=overflow_count > 0",
+        "tap": {
+          "action": "player",
+          "command": "now_playing"
+        }
+      }
+    ]
+  }
+}

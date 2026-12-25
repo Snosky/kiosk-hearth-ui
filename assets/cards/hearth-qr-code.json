@@ -43,20 +43,20 @@
     "radius": "=size.radius",
     "padding": "=pad",
     "child": {
-      "type": "box",
-      "fill": "transparent",
-      "child": {
-        "type": "column",
-        "fill": true,
-        "gap": 0,
-        "children": [
-          {
-            "type": "column",
-            "fill": true,
-            "align": "center",
-            "justify": "center",
-            "gap": 8,
-            "visible": "=!is_horiz",
+      "type": "column",
+      "fill": true,
+      "align": "center",
+      "justify": "center",
+      "gap": 0,
+      "children": [
+        {
+          "type": "column",
+          "flex": 1,
+          "fill": true,
+          "align": "center",
+          "justify": "center",
+          "gap": 8,
+          "visible": "=!is_horiz",
             "children": [
               {
                 "type": "column",
@@ -275,7 +275,6 @@
             ]
           }
         ]
-      }
     }
   }
 }

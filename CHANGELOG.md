@@ -4,9 +4,9 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.10.1 (2026-12-25)</small>
+## 0.11.0 (2026-12-25)
 
-* fix(cards): fix media-player artwork src, layout fill, slider height, and add show_title ([94e2457](https://github.com/Snosky/kiosk-hearth-ui/commit/94e2457))
+* feat(cards): redesign media-player with balanced bento layout and artwork_bg ([3870751](https://github.com/Snosky/kiosk-hearth-ui/commit/3870751))
 
 ## 0.10.0 (2026-12-24)
 

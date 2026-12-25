@@ -4,9 +4,9 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.11.3 (2026-12-25)</small>
+## <small>0.11.4 (2026-12-25)</small>
 
-* feat(cards): theme generated QR code with transparent background ([699c9fd](https://github.com/Snosky/kiosk-hearth-ui/commit/699c9fd))
+* fix(cards): parse CSS #RRGGBBAA colors in QR code renderer ([ee2d6f9](https://github.com/Snosky/kiosk-hearth-ui/commit/ee2d6f9))
 
 ## 0.11.0 (2026-12-25)
 

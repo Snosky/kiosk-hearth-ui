@@ -175,6 +175,7 @@ class AssetsTest(unittest.TestCase):
         self.assertNotIn('"space-between"', raw)
         self.assertIn("player.progress", raw)
         self.assertIn("config.artwork_bg", raw)
+        self.assertIn('"blur": 10', raw)
         self.assertIn("config.show_title", raw)
         for service in (
             "media_player.media_play_pause",

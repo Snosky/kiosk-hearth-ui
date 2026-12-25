@@ -39,8 +39,7 @@
     "show_power": "=config.show_power != false",
     "show_src": "=config.show_source != false && source_name != '' && !is_off",
     "show_ttl": "=config.show_title != false",
-    "track_col": "=alpha(skin.text, skin.dark ? 0.14 : 0.12)",
-    "scrim_col": "=color(skin.dark ? '#0d0b0ab8' : '#fcfaf6cc')"
+    "track_col": "=alpha(skin.text, skin.dark ? 0.14 : 0.12)"
   },
   "child": {
     "type": "box",
@@ -74,7 +73,18 @@
             "right": 0,
             "bottom": 0
           },
-          "fill": "=scrim_col",
+          "blur": 10,
+          "fill": {
+            "gradient": {
+              "type": "linear",
+              "begin": "top-left",
+              "end": "bottom-right",
+              "colors": [
+                "=color(skin.dark ? '#0d0b0a99' : '#fcfaf6b8')",
+                "=color(skin.dark ? '#0d0b0ad8' : '#fcfaf6e0')"
+              ]
+            }
+          },
           "visible": "=show_art_bg"
         },
         {
@@ -400,15 +410,16 @@
                 "children": [
                   {
                     "type": "row",
+                    "flex": 1,
                     "fill": true,
                     "align": "center",
-                    "gap": 12,
+                    "gap": 14,
                     "children": [
                       {
                         "type": "box",
-                        "width": 64,
-                        "height": 64,
-                        "radius": 14,
+                        "width": 72,
+                        "height": 72,
+                        "radius": 16,
                         "fill": "=is_playing ? alpha(skin.primary, skin.dark ? 0.22 : 0.16) : skin.box",
                         "border": "=is_playing ? alpha(skin.primary, skin.dark ? 0.48 : 0.40) : skin.border",
                         "border_width": 1,

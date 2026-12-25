@@ -232,7 +232,9 @@ final class VoiceSkinView extends FrameLayout {
         HearthPalette palette = HearthPalette.resolve(next.paletteOption, dark, theme);
 
         boolean hasSpeaker = !next.speakerName.isEmpty();
-        int speakerColor = hasSpeaker ? HearthPalette.speakerAccent(next.speakerName, dark) : palette.accent;
+        int speakerColor = hasSpeaker
+            ? (next.speakerColor != 0 ? next.speakerColor : HearthPalette.speakerAccent(next.speakerName, dark))
+            : palette.accent;
         int activeAccent = "error".equals(next.voiceState)
             ? palette.danger
             : (hasSpeaker ? speakerColor : palette.accent);

@@ -58,6 +58,7 @@ final class VoiceSkinController {
 
     private final String paletteOption;
     private String speakerName = "";
+    private int speakerColor;
     private boolean showTools = true;
 
     VoiceSkinController() {
@@ -100,6 +101,7 @@ final class VoiceSkinController {
         this.textScale = 1.0f;
         this.reactive = true;
         this.speakerName = "";
+        this.speakerColor = 0;
         this.activeView = null;
         this.cachedTypeface = null;
         this.typefaceAttempted = false;
@@ -243,6 +245,7 @@ final class VoiceSkinController {
         streaming = false;
         announcement = false;
         speakerName = "";
+        speakerColor = 0;
     }
 
     synchronized String drawnMode() {
@@ -258,6 +261,7 @@ final class VoiceSkinController {
             streaming,
             announcement,
             speakerName,
+            speakerColor,
             appearanceTheme,
             backdropOpacity,
             textScale,
@@ -322,6 +326,7 @@ final class VoiceSkinController {
                 announcement = false;
                 voiceState = "idle";
                 speakerName = "";
+                speakerColor = 0;
             }
         }
     }
@@ -418,24 +423,44 @@ final class VoiceSkinController {
     private void applyVoiceMatch(Map<?, ?> payload) {
         if (payload == null) {
             speakerName = "";
+            speakerColor = 0;
             return;
         }
         if (Boolean.FALSE.equals(payload.get("enabled")) || Boolean.FALSE.equals(payload.get("show"))) {
             speakerName = "";
+            speakerColor = 0;
             return;
         }
         Object rawSpeaker = payload.get("speaker");
-        if (!(rawSpeaker instanceof String)) {
+        String candidate = "";
+        int parsedColor = 0;
+        if (rawSpeaker instanceof Map) {
+            Map<?, ?> speakerObj = (Map<?, ?>) rawSpeaker;
+            candidate = nonEmptyString(speakerObj.get("name"));
+            if (candidate.isEmpty()) {
+                candidate = nonEmptyString(speakerObj.get("personName"));
+            }
+            parsedColor = HearthPalette.parseHexColor(nonEmptyString(speakerObj.get("color")));
+        } else if (rawSpeaker instanceof String) {
+            candidate = ((String) rawSpeaker).trim();
+        } else {
             speakerName = "";
+            speakerColor = 0;
             return;
         }
-        String candidate = ((String) rawSpeaker).trim();
         String lower = candidate.toLowerCase(Locale.ROOT);
         if (candidate.isEmpty() || "unknown".equals(lower) || "unavailable".equals(lower) || "none".equals(lower)) {
             speakerName = "";
+            speakerColor = 0;
             return;
         }
         speakerName = candidate;
+        speakerColor = parsedColor;
+    }
+
+    private static String nonEmptyString(Object value) {
+        if (!(value instanceof String)) return "";
+        return ((String) value).trim();
     }
 
     private Typeface loadCustomTypeface() {

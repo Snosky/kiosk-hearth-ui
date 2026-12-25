@@ -10,6 +10,7 @@ final class VoiceSkinState {
     final boolean streaming;
     final boolean announcement;
     final String speakerName;
+    final int speakerColor;
 
     final String appearanceTheme;
     final Float backdropOpacity;
@@ -34,6 +35,40 @@ final class VoiceSkinState {
         String paletteOption,
         boolean showTools
     ) {
+        this(
+            voiceState,
+            command,
+            answer,
+            latestTool,
+            streaming,
+            announcement,
+            speakerName,
+            0,
+            appearanceTheme,
+            backdropOpacity,
+            textScale,
+            reactive,
+            paletteOption,
+            showTools
+        );
+    }
+
+    VoiceSkinState(
+        String voiceState,
+        String command,
+        String answer,
+        String latestTool,
+        boolean streaming,
+        boolean announcement,
+        String speakerName,
+        int speakerColor,
+        String appearanceTheme,
+        Float backdropOpacity,
+        float textScale,
+        boolean reactive,
+        String paletteOption,
+        boolean showTools
+    ) {
         this.voiceState = voiceState == null ? "idle" : voiceState;
         this.command = command == null ? "" : command;
         this.answer = answer == null ? "" : answer;
@@ -41,6 +76,7 @@ final class VoiceSkinState {
         this.streaming = streaming;
         this.announcement = announcement;
         this.speakerName = speakerName == null ? "" : speakerName;
+        this.speakerColor = speakerColor;
         this.appearanceTheme = appearanceTheme == null ? "auto" : appearanceTheme;
         this.backdropOpacity = backdropOpacity;
         this.textScale = textScale;

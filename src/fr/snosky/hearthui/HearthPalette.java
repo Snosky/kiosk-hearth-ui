@@ -232,6 +232,27 @@ public final class HearthPalette {
         return pool[idx];
     }
 
+    /**
+     * Parses a {@code #RRGGBB} or {@code #AARRGGBB} hex color string into an ARGB int,
+     * returning {@code 0} if the input is null, empty, or malformed.
+     */
+    public static int parseHexColor(String hex) {
+        if (hex == null) return 0;
+        String trimmed = hex.trim();
+        if (!trimmed.startsWith("#")) return 0;
+        String digits = trimmed.substring(1);
+        if (digits.length() != 6 && digits.length() != 8) return 0;
+        try {
+            long value = Long.parseLong(digits, 16);
+            if (digits.length() == 6) {
+                value |= 0xFF000000L;
+            }
+            return (int) value;
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
     public static int withAlpha(int argb, int alpha) {
         int clamped = Math.max(0, Math.min(255, alpha));
         return (clamped << 24) | (argb & 0x00FFFFFF);

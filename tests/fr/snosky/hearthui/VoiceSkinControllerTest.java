@@ -230,6 +230,48 @@ public final class VoiceSkinControllerTest {
             null
         );
         assert "Jordan".equals(ctrl.snapshotState().speakerName);
+        assert ctrl.snapshotState().speakerColor == 0;
+
+        // Kiosk Satellite SDK 1 speaker object payload (name + color)
+        ctrl.onEvent("ks.voice.match", map(
+            "enabled", true,
+            "show", true,
+            "state", "recognized",
+            "speaker", map(
+                "id", "sp_1",
+                "name", "Sam",
+                "personName", "Samantha",
+                "color", "#4A90E2",
+                "score", 0.94,
+                "by", "voice"
+            )
+        ));
+        assert "Sam".equals(ctrl.snapshotState().speakerName);
+        assert ctrl.snapshotState().speakerColor == 0xFF4A90E2 : Integer.toHexString(ctrl.snapshotState().speakerColor);
+
+        // Falls back to personName when name is missing
+        ctrl.onEvent("ks.voice.match", map(
+            "enabled", true,
+            "show", true,
+            "state", "recognized",
+            "speaker", map("personName", "Taylor", "color", "not-a-color")
+        ));
+        assert "Taylor".equals(ctrl.snapshotState().speakerName);
+        assert ctrl.snapshotState().speakerColor == 0;
+
+        // Null speaker clears name and color
+        ctrl.onEvent("ks.voice.match", map("enabled", true, "show", true, "state", "unknown", "speaker", null));
+        assert "".equals(ctrl.snapshotState().speakerName);
+        assert ctrl.snapshotState().speakerColor == 0;
+
+        // getVoiceMatch with speaker object payload
+        host.commands.get("getVoiceMatch").onResult(
+            true,
+            map("enabled", true, "show", true, "state", "recognized", "speaker", map("name", "Morgan", "color", "#80D49B6A")),
+            null
+        );
+        assert "Morgan".equals(ctrl.snapshotState().speakerName);
+        assert ctrl.snapshotState().speakerColor == 0x80D49B6A;
 
         ctrl.stop();
     }

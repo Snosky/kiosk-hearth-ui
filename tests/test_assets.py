@@ -150,6 +150,7 @@ class AssetsTest(unittest.TestCase):
             "icon",
             "layout",
             "show_artwork",
+            "artwork_bg",
             "show_progress",
             "show_controls",
             "show_volume",
@@ -169,7 +170,11 @@ class AssetsTest(unittest.TestCase):
         self.assertIn('"type": "slider"', raw)
         self.assertIn('"src": "=artwork_url"', raw)
         self.assertNotIn('"source": "=artwork_url"', raw)
-        self.assertIn('"height": 22', raw)
+        self.assertIn('"height": 18', raw)
+        self.assertIn('"justify": "between"', raw)
+        self.assertNotIn('"space-between"', raw)
+        self.assertIn("player.progress", raw)
+        self.assertIn("config.artwork_bg", raw)
         self.assertIn("config.show_title", raw)
         for service in (
             "media_player.media_play_pause",

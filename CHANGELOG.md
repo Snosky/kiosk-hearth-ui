@@ -4,9 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.11.5 (2026-12-25)</small>
+## <small>0.11.6 (2026-12-25)</small>
 
-* fix(voice-skin): parse Voice Match speaker object payload ([57ca98f](https://github.com/Snosky/kiosk-hearth-ui/commit/57ca98f))
+* feat(cards): add Hearth UI - Queue card for current playlist ([500109f](https://github.com/Snosky/kiosk-hearth-ui/commit/500109f))
+* feat(cards): place QR title/description above code and add horizontal layout ([7d67263](https://github.com/Snosky/kiosk-hearth-ui/commit/7d67263))
 
 ## 0.11.0 (2026-12-25)
 

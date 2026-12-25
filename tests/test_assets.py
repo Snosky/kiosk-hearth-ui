@@ -319,6 +319,9 @@ class AssetsTest(unittest.TestCase):
         setting_keys = {s["key"] for s in cards_by_key["qr-code"].get("settings", [])}
         for key in (
             "content",
+            "layout",
+            "title",
+            "subtitle",
             "image_entity",
             "image_url",
             "qr_size",
@@ -334,6 +337,8 @@ class AssetsTest(unittest.TestCase):
         self.assertIn('"renderer": "qr_code"', raw)
         self.assertIn('"fg_color": "=skin.primary"', raw)
         self.assertIn('"type": "image"', raw)
+        self.assertIn("is_horiz", raw)
+        self.assertIn("has_header", raw)
 
         def iter_strings(node):
             if isinstance(node, str):

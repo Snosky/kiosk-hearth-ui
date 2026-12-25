@@ -4,10 +4,9 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.11.2 (2026-12-25)</small>
+## <small>0.11.3 (2026-12-25)</small>
 
-* fix(button): delegate scales, center horizontal layout, and refine solid variants ([fb720b8](https://github.com/Snosky/kiosk-hearth-ui/commit/fb720b8))
-* feat(qr-code): add offline QR code generation via CardRenderer ([7ff6988](https://github.com/Snosky/kiosk-hearth-ui/commit/7ff6988))
+* feat(cards): theme generated QR code with transparent background ([699c9fd](https://github.com/Snosky/kiosk-hearth-ui/commit/699c9fd))
 
 ## 0.11.0 (2026-12-25)
 

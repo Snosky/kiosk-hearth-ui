@@ -957,33 +957,6 @@
             ]
           },
           {
-            "key": "icon_size",
-            "type": "number",
-            "name": "Icon size (dp, 0 = Auto)",
-            "default": 0,
-            "min": 0,
-            "max": 72,
-            "step": 2
-          },
-          {
-            "key": "title_size",
-            "type": "number",
-            "name": "Title size (sp, 0 = Auto)",
-            "default": 0,
-            "min": 0,
-            "max": 48,
-            "step": 1
-          },
-          {
-            "key": "state_size",
-            "type": "number",
-            "name": "State size (sp, 0 = Auto)",
-            "default": 0,
-            "min": 0,
-            "max": 36,
-            "step": 1
-          },
-          {
             "key": "text_align",
             "type": "select",
             "name": "Text alignment",

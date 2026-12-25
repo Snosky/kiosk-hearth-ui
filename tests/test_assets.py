@@ -87,6 +87,29 @@ class AssetsTest(unittest.TestCase):
             raw = (ROOT / "assets" / "cards" / filename).read_text(encoding="utf-8")
             self.assertNotIn("config.font_scale", raw, f"{filename} should not read config.font_scale")
 
+    def test_button_card_delegates_scales_and_centers_horizontal(self) -> None:
+        manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
+        cards_by_key = {card["key"]: card for card in manifest["dashboard"]["cards"]}
+        setting_keys = {s["key"] for s in cards_by_key["button"].get("settings", [])}
+        for removed in ("icon_size", "title_size", "state_size"):
+            self.assertNotIn(removed, setting_keys, f"button should delegate {removed} to native scales")
+
+        raw = (ROOT / "assets" / "cards" / "hearth-button-card.json").read_text(encoding="utf-8")
+        tpl = json.loads(raw)
+        for removed in ("config.icon_size", "config.title_size", "config.state_size", "icon_fill", "icon_border"):
+            self.assertNotIn(removed, raw)
+        for token in ("size.disc", "size.name", "size.state"):
+            self.assertIn(token, raw)
+
+        horiz_col = tpl["child"]["child"]["children"][1]
+        horiz_row = horiz_col["children"][0]
+        self.assertEqual(horiz_row.get("type"), "row")
+        self.assertEqual(horiz_row.get("justify"), "=t_align")
+        text_col = horiz_row["children"][1]
+        self.assertEqual(text_col.get("type"), "column")
+        self.assertNotIn("flex", text_col)
+        self.assertEqual(text_col.get("align"), "=t_align")
+
     def test_agenda_supports_per_card_calendar_selection(self) -> None:
         manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
         global_keys = {s["key"] for s in manifest.get("settings", [])}

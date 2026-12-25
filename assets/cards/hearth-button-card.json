@@ -11,16 +11,14 @@
     "tone": "=base_v == 'success' ? color(skin.dark ? '#45c289' : '#1f8a5b') : (base_v == 'warning' ? color(skin.dark ? '#f0b143' : '#b87614') : (base_v == 'danger' ? color(skin.dark ? '#f26d78' : '#cf3642') : (base_v == 'info' ? color(skin.dark ? '#6ca8e8' : '#2c6bb0') : (base_v == 'plum' ? color(skin.dark ? '#cb90b9' : '#7f4e71') : (base_v == 'primary' ? skin.primary : (base_v == 'muted' ? skin.muted : (card.active ? skin.primary : skin.muted)))))))",
     "on_solid": "=base_v == 'danger' ? color(skin.dark ? '#1f080b' : '#ffffff') : color(skin.dark ? '#1a1208' : '#ffffff')",
     "icon_active": "=is_tinted || (base_v == 'default' && card.active)",
-    "card_fill": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.17 : 0.14) : (base_v == 'default' && card.active ? alpha(skin.primary, skin.dark ? 0.14 : 0.10) : 'transparent'))",
-    "card_border": "=is_solid ? tone : (is_tinted ? alpha(tone, skin.dark ? 0.50 : 0.45) : (base_v == 'default' && card.active ? alpha(skin.primary, skin.dark ? 0.42 : 0.36) : 'transparent'))",
-    "icon_fill": "=is_solid ? color(skin.dark ? '#00000028' : '#ffffff2b') : (icon_active ? alpha(tone, skin.dark ? 0.24 : 0.18) : skin.box)",
-    "icon_border": "=is_solid ? color(skin.dark ? '#00000033' : '#ffffff40') : (icon_active ? alpha(tone, skin.dark ? 0.50 : 0.42) : skin.border)",
-    "icon_fg": "=is_solid ? on_solid : (icon_active ? tone : skin.muted)",
-    "title_fg": "=is_solid ? on_solid : (is_tinted ? tone : (base_v == 'muted' ? skin.muted : skin.text))",
-    "state_fg": "=is_solid ? alpha(on_solid, 0.80) : (is_tinted ? mix(skin.muted, tone, 0.55) : skin.muted)",
-    "disc": "=config.icon_size != null && config.icon_size > 0 ? config.icon_size : size.disc * 1.1",
-    "t_size": "=config.title_size != null && config.title_size > 0 ? config.title_size : size.name",
-    "s_size": "=config.state_size != null && config.state_size > 0 ? config.state_size : size.state",
+    "card_fill": "=is_solid ? alpha(tone, skin.dark ? 0.20 : 0.16) : (is_tinted ? alpha(tone, skin.dark ? 0.11 : 0.08) : (base_v == 'default' && card.active ? alpha(skin.primary, skin.dark ? 0.14 : 0.10) : 'transparent'))",
+    "card_border": "=is_solid ? alpha(tone, skin.dark ? 0.55 : 0.48) : (is_tinted ? alpha(tone, skin.dark ? 0.28 : 0.22) : (base_v == 'default' && card.active ? alpha(skin.primary, skin.dark ? 0.42 : 0.36) : 'transparent'))",
+    "icon_fg": "=icon_active ? tone : skin.muted",
+    "title_fg": "=is_tinted ? tone : (base_v == 'muted' ? skin.muted : skin.text)",
+    "state_fg": "=is_solid ? alpha(tone, 0.80) : (is_tinted ? mix(skin.muted, tone, 0.55) : skin.muted)",
+    "i_size": "=size.disc * 0.68",
+    "t_size": "=size.name",
+    "s_size": "=size.state",
     "t_align": "=config.text_align ?? 'center'",
     "v_align": "=config.vertical_align ?? 'center'",
     "t_weight": "=config.text_weight != null && config.text_weight != '' && config.text_weight != 'auto' ? config.text_weight : 'semibold'",
@@ -52,25 +50,14 @@
           "visible": "=config.layout != 'horizontal'",
           "children": [
             {
-              "type": "box",
-              "width": "=disc",
-              "height": "=disc",
-              "radius": "=clamp(disc * 0.32, 10, 18)",
-              "fill": "=icon_fill",
-              "border": "=icon_border",
-              "border_width": 1,
-              "align": "center",
-              "animate": 200,
+              "type": "icon",
+              "icon": "=display_icon",
+              "size": "=i_size",
+              "color": "=icon_fg",
               "visible": "=config.show_icon != false",
-              "child": {
-                "type": "icon",
-                "icon": "=display_icon",
-                "size": "=disc * 0.56",
-                "color": "=icon_fg",
-                "spin": {
-                  "speed": 220,
-                  "while": "=card.active && entity.domain == 'fan'"
-                }
+              "spin": {
+                "speed": 220,
+                "while": "=card.active && entity.domain == 'fan'"
               }
             },
             {
@@ -114,35 +101,24 @@
             {
               "type": "row",
               "fill": true,
+              "justify": "=t_align",
               "align": "center",
-              "gap": 10,
+              "gap": 8,
               "children": [
                 {
-                  "type": "box",
-                  "width": "=disc",
-                  "height": "=disc",
-                  "radius": "=clamp(disc * 0.32, 10, 18)",
-                  "fill": "=icon_fill",
-                  "border": "=icon_border",
-                  "border_width": 1,
-                  "align": "center",
-                  "animate": 200,
+                  "type": "icon",
+                  "icon": "=display_icon",
+                  "size": "=i_size",
+                  "color": "=icon_fg",
                   "visible": "=config.show_icon != false",
-                  "child": {
-                    "type": "icon",
-                    "icon": "=display_icon",
-                    "size": "=disc * 0.56",
-                    "color": "=icon_fg",
-                    "spin": {
-                      "speed": 220,
-                      "while": "=card.active && entity.domain == 'fan'"
-                    }
+                  "spin": {
+                    "speed": 220,
+                    "while": "=card.active && entity.domain == 'fan'"
                   }
                 },
                 {
                   "type": "column",
-                  "flex": 1,
-                  "align": "stretch",
+                  "align": "=t_align",
                   "justify": "center",
                   "gap": 2,
                   "children": [

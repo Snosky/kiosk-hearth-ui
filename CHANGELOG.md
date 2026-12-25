@@ -4,6 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## <small>0.11.1 (2026-12-25)</small>
+
+* feat(cards): add blur to artwork_bg and make media-player header flex-fill ([fd41bdd](https://github.com/Snosky/kiosk-hearth-ui/commit/fd41bdd))
+
 ## 0.11.0 (2026-12-25)
 
 * feat(cards): redesign media-player with balanced bento layout and artwork_bg ([3870751](https://github.com/Snosky/kiosk-hearth-ui/commit/3870751))

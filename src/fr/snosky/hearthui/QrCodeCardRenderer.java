@@ -25,7 +25,8 @@ public final class QrCodeCardRenderer implements CardRenderer {
     private final Paint fgPaint = new Paint();
 
     private String lastPayload = "";
-    private boolean showFrame = true;
+    private boolean showFrame = false;
+    private int fgColor = DEFAULT_FG;
     private QrCodeEncoder.QrMatrix matrix;
     private boolean encodeError;
 
@@ -70,7 +71,7 @@ public final class QrCodeCardRenderer implements CardRenderer {
                 return;
             }
 
-            int quietModules = showFrame ? 2 : 4;
+            int quietModules = showFrame ? 2 : 1;
             int totalModules = qr.size + quietModules * 2;
             int side = Math.min(w, h);
             float cellSize = (float) side / (float) totalModules;
@@ -78,14 +79,17 @@ public final class QrCodeCardRenderer implements CardRenderer {
             float originX = (w - cellSize * totalModules) * 0.5f;
             float originY = (h - cellSize * totalModules) * 0.5f;
 
-            // Ensure crisp white backing directly behind the QR matrix even without outer frame.
-            canvas.drawRect(
-                originX,
-                originY,
-                originX + cellSize * totalModules,
-                originY + cellSize * totalModules,
-                bgPaint
-            );
+            // Only draw a white quiet-zone backing when the frame option is enabled;
+            // otherwise leave the background transparent so the QR integrates with the theme card.
+            if (showFrame) {
+                canvas.drawRect(
+                    originX,
+                    originY,
+                    originX + cellSize * totalModules,
+                    originY + cellSize * totalModules,
+                    bgPaint
+                );
+            }
 
             for (int y = 0; y < qr.size; y++) {
                 float top = originY + (y + quietModules) * cellSize;
@@ -117,12 +121,16 @@ public final class QrCodeCardRenderer implements CardRenderer {
 
     private boolean applyArgs(Map<String, Object> args) {
         String payload = QrCodePayload.fromArgs(args);
-        boolean nextShowFrame = args == null || QrCodePayload.bool(args, "show_frame", true);
-        boolean frameChanged = nextShowFrame != showFrame;
+        boolean nextShowFrame = args != null && QrCodePayload.bool(args, "show_frame", false);
+        int nextFg = args == null ? DEFAULT_FG : parseColor(args.get("fg_color"), DEFAULT_FG);
+
+        boolean styleChanged = nextShowFrame != showFrame || nextFg != fgColor;
         showFrame = nextShowFrame;
+        fgColor = nextFg;
+        fgPaint.setColor(fgColor);
 
         if (payload.equals(lastPayload)) {
-            return frameChanged;
+            return styleChanged;
         }
         lastPayload = payload;
         if (payload.isEmpty()) {
@@ -138,5 +146,34 @@ public final class QrCodeCardRenderer implements CardRenderer {
             encodeError = true;
         }
         return true;
+    }
+
+    /** Parses a packed ARGB integer/long or hex string ({@code #RGB}, {@code #RRGGBB}, {@code #AARRGGBB}). */
+    static int parseColor(Object raw, int fallback) {
+        if (raw == null) return fallback;
+        if (raw instanceof Number) {
+            return ((Number) raw).intValue();
+        }
+        String s = String.valueOf(raw).trim();
+        if (s.isEmpty() || "null".equalsIgnoreCase(s)) return fallback;
+        if (s.charAt(0) == '#') {
+            String hex = s.substring(1);
+            if (hex.length() == 3) {
+                char r = hex.charAt(0);
+                char g = hex.charAt(1);
+                char b = hex.charAt(2);
+                hex = "FF" + r + r + g + g + b + b;
+            } else if (hex.length() == 6) {
+                hex = "FF" + hex;
+            } else if (hex.length() != 8) {
+                return fallback;
+            }
+            try {
+                return (int) Long.parseLong(hex, 16);
+            } catch (NumberFormatException ignored) {
+                return fallback;
+            }
+        }
+        return fallback;
     }
 }

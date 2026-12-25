@@ -28,7 +28,7 @@
     "show_image": "=mode == 'image' && has_img",
     "has_qr": "=show_generated || show_image",
     "qr_px": "=config.qr_size != null && config.qr_size > 0 ? config.qr_size : 160",
-    "use_frame": "=config.show_frame != false",
+    "use_frame": "=config.show_frame == true",
     "card_title": "=config.title != null && config.title != '' ? config.title : ''",
     "card_sub": "=config.subtitle != null && config.subtitle != '' ? config.subtitle : ''",
     "empty_msg": "=data.i18n.qr_empty ?? 'No QR content configured'"
@@ -85,7 +85,8 @@
               "contact_org": "=c_org",
               "contact_url": "=c_url",
               "contact_note": "=c_note",
-              "show_frame": "=use_frame"
+              "show_frame": "=use_frame",
+              "fg_color": "=skin.primary"
             }
           }
         },

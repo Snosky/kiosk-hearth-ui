@@ -2718,7 +2718,7 @@
             "key": "show_frame",
             "type": "switch",
             "name": "White frame",
-            "default": true
+            "default": false
           },
           {
             "key": "padding",

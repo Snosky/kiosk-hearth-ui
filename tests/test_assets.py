@@ -332,6 +332,7 @@ class AssetsTest(unittest.TestCase):
         self.assertEqual(tpl.get("fill"), "transparent")
         self.assertIn('"type": "texture"', raw)
         self.assertIn('"renderer": "qr_code"', raw)
+        self.assertIn('"fg_color": "=skin.primary"', raw)
         self.assertIn('"type": "image"', raw)
 
         def iter_strings(node):

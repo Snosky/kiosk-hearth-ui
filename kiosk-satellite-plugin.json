@@ -2718,7 +2718,8 @@
           {
             "key": "content",
             "type": "text",
-            "name": "Content (URL/Wi-Fi/vCard)"
+            "name": "Content (URL/Wi-Fi/vCard)",
+            "placeholder": "URL, wifi:SSID;password, or vCard"
           },
           {
             "key": "image_entity",

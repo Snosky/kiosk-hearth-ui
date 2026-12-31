@@ -31,7 +31,7 @@ Modular, per-card configurable cards built for any Home Assistant setup:
 - **Hearth UI - Agenda** — Auto-sizing (`rows: "auto"`) merged Today & Tomorrow calendar view with live Kiosk Satellite calendar chip colors (`calendars`), per-user privacy (`user.state`), per-card calendar selection (`getCardSettings`), and tap navigation (`ks://calendar/week`).
 - **Hearth UI - Media Player** — Tactile media player supporting both Home Assistant `media_player` entities and **This kiosk's player** (`player.*` when left blank), with artwork background, progress bar, volume slider, and smart app/source title fallback.
 - **Hearth UI - Queue** — Live playback queue (`player.queue`) with tap-to-play track switching and artwork thumbnails.
-- **Hearth UI - QR Code** — 100% offline themed QR code generator (`CardRenderer` texture) with vertical and horizontal layouts.
+- **Hearth UI - QR Code** — 100% offline themed QR code generator (`CardRenderer` texture) with vertical and horizontal layouts, supporting URLs/text, Wi-Fi shorthand (`wifi:SSID;password[;WPA|WEP|nopass][;hidden]`), standard `WIFI:` payloads, vCards, and image entities/URLs.
 - **Hearth UI - Tile / Button / Heading / Sensor / Text & Template / Button Bar** — Customizable Warm Bento building blocks with typography controls and semantic state variants.
 - **Starter Dashboard Templates (`Start from template`)** — **Hearth UI - Tablet** (`1280×720`) and **Hearth UI - Compact** (`960×480`), auto-populated with your Home Assistant areas and entities and paired with the *Walnut & Honey* skin.
 
@@ -60,6 +60,19 @@ Rather than duplicating features that Kiosk Satellite handles natively, Hearth U
 - **Multilingual (i18n)** — English (`en`) and French (`fr`) bundled in `assets/i18n/`, with `Auto` language detection (Kiosk Satellite / device locale / Home Assistant language) or manual override.
 - **100% Offline** — Bundled fonts, icons, and assets with zero external CDN dependencies.
 - **Touch-Friendly** — Minimum `44dp` touch targets, scalable typography, and high-contrast Light/Dark palettes.
+
+---
+
+## 📱 QR Code Card Formats (`Hearth UI - QR Code`)
+
+Enter any of the following in the **`Content (URL/Wi-Fi/vCard)`** field (rendered 100% offline), or leave it blank and configure **Image entity** / **Image URL** to display an existing QR image:
+
+| Type | Example | Notes |
+| --- | --- | --- |
+| **URL / Text** | `https://example.com` | Any URL, `mailto:`, `tel:`, or plain text. |
+| **Wi-Fi (shorthand)** | `wifi:MyNetwork;MyPassword` | Full syntax: `wifi:SSID;password[;WPA\|WEP\|nopass][;hidden]`. Defaults to `WPA` (or `nopass` when password is empty). |
+| **Wi-Fi (standard)** | `WIFI:T:WPA;S:MyNetwork;P:MyPassword;;` | Use this form if the SSID or password contains `;` (escape `\`, `;`, `,`, `:`, `"` with `\`). Add `H:true;` before `;;` for hidden networks. |
+| **vCard** | `BEGIN:VCARD\nVERSION:3.0\nFN:Jane Doe\nTEL:+15551234567\nEND:VCARD` | Standard vCard 3.0 contact payload. |
 
 ---
 

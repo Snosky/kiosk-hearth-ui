@@ -426,6 +426,33 @@ class AssetsTest(unittest.TestCase):
         for tpl_path in sorted((ROOT / "assets" / "cards").glob("*.json")):
             check(json.loads(tpl_path.read_text(encoding="utf-8")), tpl_path.name)
 
+    def test_auto_height_cards_avoid_unbounded_all_positioned_stacks(self) -> None:
+        manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
+
+        def has_fixed_height(node: dict) -> bool:
+            return isinstance(node.get("height"), (int, float))
+
+        def check(node, card_key: str, bounded_height: bool = False) -> None:
+            if isinstance(node, dict):
+                local_bounded = bounded_height or has_fixed_height(node)
+                if node.get("type") == "stack" and not local_bounded:
+                    children = [ch for ch in node.get("children", []) if isinstance(ch, dict)]
+                    if children and all("position" in ch for ch in children):
+                        self.fail(
+                            f"Auto-height card '{card_key}' has an unbounded stack where every child uses 'position'"
+                        )
+                for key in ("child", "children", "template"):
+                    if key in node:
+                        check(node[key], card_key, local_bounded)
+            elif isinstance(node, list):
+                for item in node:
+                    check(item, card_key, bounded_height)
+
+        for card in manifest.get("dashboard", {}).get("cards", []):
+            if card.get("size", {}).get("rows") == "auto":
+                tpl = json.loads((ROOT / "assets" / card["template"]).read_text(encoding="utf-8"))
+                check(tpl, card["key"])
+
 
 if __name__ == "__main__":
     unittest.main()

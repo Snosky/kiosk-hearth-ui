@@ -93,12 +93,6 @@
         },
         {
           "type": "box",
-          "position": {
-            "left": 0,
-            "top": 0,
-            "right": 0,
-            "bottom": 0
-          },
           "padding": "=pad",
           "visible": "=layout_mode == 'compact'",
           "child": {
@@ -385,12 +379,6 @@
         },
         {
           "type": "column",
-          "position": {
-            "left": 0,
-            "top": 0,
-            "right": 0,
-            "bottom": 0
-          },
           "fill": true,
           "gap": 0,
           "visible": "=layout_mode != 'compact'",
@@ -503,7 +491,6 @@
             },
             {
               "type": "box",
-              "flex": 1,
               "padding": "=pad",
               "child": {
                 "type": "column",
@@ -513,7 +500,6 @@
                 "children": [
                   {
                     "type": "row",
-                    "flex": 1,
                     "fill": true,
                     "align": "center",
                     "gap": 14,

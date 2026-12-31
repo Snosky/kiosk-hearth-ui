@@ -8,7 +8,15 @@
     "has_complex_rule": "=any(config.color_rules ?? [], r => r.color != null && r.color != '' && (len(r.conditions ?? []) != 1 || r.conditions[0].condition != 'state'))",
     "complex_rule_active": "=has_complex_rule && card.color != null && card.color != skin.inactive && card.color != skin.muted && card.color != (entity.id != null ? domain_color(entity.id) : null) && card.color != skin.primary",
     "accent": "=rule_color ?? (complex_rule_active ? card.color : (cfg_color ?? card.color)) ?? skin.primary",
-    "is_colored": "=card.active || rule_color != null || complex_rule_active || cfg_color != null"
+    "is_colored": "=card.active || rule_color != null || complex_rule_active || cfg_color != null",
+    "icon_mult": "=clamp(num(config.icon_scale) ?? 100, 50, 400) / 100",
+    "disc_sz": "=clamp(size.disc * icon_mult, 22, 96)",
+    "pad_x": "=size.pad ?? 14",
+    "show_nm": "=config.show_name != false",
+    "show_st": "=!config.hide_state",
+    "is_sq": "=config.layout == 'square'",
+    "is_vert": "=!is_sq && config.vertical == true",
+    "state_txt": "=entity.domain == 'light' && card.active && card.level != null ? card.state + ' \u00b7 ' + round(card.level * 100) + '%' : card.state"
   },
   "children": [
     {
@@ -36,8 +44,9 @@
       },
       "padding": [
         0,
-        14
+        "=pad_x"
       ],
+      "visible": "=!is_vert && !is_sq",
       "child": {
         "type": "row",
         "fill": true,
@@ -45,9 +54,9 @@
         "children": [
           {
             "type": "box",
-            "width": "=size.disc",
-            "height": "=size.disc",
-            "radius": 12,
+            "width": "=disc_sz",
+            "height": "=disc_sz",
+            "radius": "=clamp(disc_sz * 0.3, 8, 16)",
             "fill": "=is_colored ? alpha(accent, 0.18) : skin.box",
             "border": "=is_colored ? alpha(accent, 0.36) : skin.border",
             "border_width": 1,
@@ -56,8 +65,12 @@
             "child": {
               "type": "icon",
               "icon": "=card.icon",
-              "size": "=size.disc * 0.54",
-              "color": "=is_colored ? accent : skin.muted"
+              "size": "=disc_sz * 0.54",
+              "color": "=is_colored ? accent : skin.muted",
+              "spin": {
+                "speed": 220,
+                "while": "=card.active && entity.domain == 'fan'"
+              }
             }
           },
           {
@@ -66,6 +79,7 @@
             "align": "start",
             "justify": "center",
             "gap": 1,
+            "visible": "=show_nm || show_st",
             "children": [
               {
                 "type": "text",
@@ -73,15 +87,145 @@
                 "size": "=size.name",
                 "weight": "semibold",
                 "color": "skin.text",
-                "max_lines": 1
+                "max_lines": 1,
+                "visible": "=show_nm"
               },
               {
                 "type": "text",
-                "text": "=entity.domain == 'light' && card.active && card.level != null ? card.state + ' \u00b7 ' + round(card.level * 100) + '%' : card.state",
+                "text": "=state_txt",
                 "size": "=size.state",
                 "color": "skin.muted",
                 "max_lines": 1,
-                "visible": "=!config.hide_state"
+                "visible": "=show_st"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "box",
+      "position": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "padding": [
+        10,
+        "=pad_x"
+      ],
+      "visible": "=is_vert",
+      "child": {
+        "type": "column",
+        "fill": true,
+        "align": "center",
+        "justify": "center",
+        "gap": 6,
+        "children": [
+          {
+            "type": "box",
+            "width": "=disc_sz",
+            "height": "=disc_sz",
+            "radius": "=clamp(disc_sz * 0.3, 8, 16)",
+            "fill": "=is_colored ? alpha(accent, 0.18) : skin.box",
+            "border": "=is_colored ? alpha(accent, 0.36) : skin.border",
+            "border_width": 1,
+            "align": "center",
+            "animate": 200,
+            "child": {
+              "type": "icon",
+              "icon": "=card.icon",
+              "size": "=disc_sz * 0.54",
+              "color": "=is_colored ? accent : skin.muted",
+              "spin": {
+                "speed": 220,
+                "while": "=card.active && entity.domain == 'fan'"
+              }
+            }
+          },
+          {
+            "type": "text",
+            "text": "=card.name",
+            "size": "=size.name",
+            "weight": "semibold",
+            "color": "skin.text",
+            "align": "center",
+            "max_lines": 1,
+            "visible": "=show_nm"
+          },
+          {
+            "type": "text",
+            "text": "=state_txt",
+            "size": "=size.state",
+            "color": "skin.muted",
+            "align": "center",
+            "max_lines": 1,
+            "visible": "=show_st"
+          }
+        ]
+      }
+    },
+    {
+      "type": "box",
+      "position": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "padding": "=pad_x",
+      "visible": "=is_sq",
+      "child": {
+        "type": "column",
+        "fill": true,
+        "align": "start",
+        "justify": "between",
+        "gap": 8,
+        "children": [
+          {
+            "type": "box",
+            "width": "=disc_sz",
+            "height": "=disc_sz",
+            "radius": "=clamp(disc_sz * 0.3, 8, 16)",
+            "fill": "=is_colored ? alpha(accent, 0.18) : skin.box",
+            "border": "=is_colored ? alpha(accent, 0.36) : skin.border",
+            "border_width": 1,
+            "align": "center",
+            "animate": 200,
+            "child": {
+              "type": "icon",
+              "icon": "=card.icon",
+              "size": "=disc_sz * 0.54",
+              "color": "=is_colored ? accent : skin.muted",
+              "spin": {
+                "speed": 220,
+                "while": "=card.active && entity.domain == 'fan'"
+              }
+            }
+          },
+          {
+            "type": "column",
+            "align": "start",
+            "gap": 2,
+            "visible": "=show_nm || show_st",
+            "children": [
+              {
+                "type": "text",
+                "text": "=card.name",
+                "size": "=size.name",
+                "weight": "semibold",
+                "color": "skin.text",
+                "max_lines": 2,
+                "visible": "=show_nm"
+              },
+              {
+                "type": "text",
+                "text": "=state_txt",
+                "size": "=size.state",
+                "color": "skin.muted",
+                "max_lines": 1,
+                "visible": "=show_st"
               }
             ]
           }

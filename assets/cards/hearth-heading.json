@@ -3,6 +3,7 @@
   "shell": false,
   "fill": true,
   "align": "center",
+  "justify": "=config.alignment ?? 'start'",
   "gap": 8,
   "let": {
     "cfg_color_raw": "=config.icon_color != null && config.icon_color != '' ? config.icon_color : (config.color != null && config.color != '' ? config.color : null)",
@@ -22,6 +23,7 @@
       "size": "=config.heading_style == 'subtitle' ? 14 : 18",
       "weight": "semibold",
       "color": "=config.heading_style == 'subtitle' ? skin.muted : skin.text",
+      "align": "=config.alignment ?? 'start'",
       "max_lines": 1
     }
   ]

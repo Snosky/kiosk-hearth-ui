@@ -24,6 +24,7 @@
             "text": "=(config.show_seconds == true ? (config.time_format == '24h' ? data.clock.time24Sec : (config.time_format == '12h' ? data.clock.time12Sec : data.clock.timeSec)) : (config.time_format == '24h' ? data.clock.time24 : (config.time_format == '12h' ? data.clock.time12 : data.clock.time))) ?? '--:--'",
             "size": "=config.show_seconds == true ? 42 : 52",
             "weight": "bold",
+            "font": "=config.clock_font != null && config.clock_font != '' && config.clock_font != 'skin' ? config.clock_font : null",
             "color": "skin.text",
             "max_lines": 1
           },

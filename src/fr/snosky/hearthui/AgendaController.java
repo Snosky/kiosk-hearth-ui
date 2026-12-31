@@ -9,7 +9,6 @@ import java.util.Comparator;
 import java.util.GregorianCalendar;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -17,9 +16,13 @@ import java.util.Set;
 import me.jxl.kiosk.plugins.PluginHost;
 
 /**
- * Discovers Home Assistant {@code calendar.*} entities, fetches Today &amp; Tomorrow events via
- * {@code calendar.get_events}, and publishes a template-ready {@code data.agenda} snapshot for
- * {@code hearth-agenda} (which filters per-card via its own {@code calendars} setting).
+ * Discovers Home Assistant {@code calendar.*} entities via Kiosk Satellite's native
+ * {@code getCalendars} / {@code calendars.state} API (plus per-card {@code getCardSettings}),
+ * fetches Today &amp; Tomorrow events via {@code calendar.get_events}, and publishes a
+ * template-ready {@code data.agenda} snapshot for {@code hearth-agenda}.
+ *
+ * <p>Honors Kiosk Satellite {@code 2026.12.17+} {@code hidden} chip state and {@code 2026.12.28+}
+ * per-user personal calendar privacy on {@code user.state} switches.
  */
 final class AgendaController {
     static final String CARD_DATA_KEY = "agenda";
@@ -32,11 +35,17 @@ final class AgendaController {
         final String entityId;
         final String label;
         final String dotColor;
+        final boolean hidden;
 
         CalendarDef(String entityId, String label, String dotColor) {
+            this(entityId, label, dotColor, false);
+        }
+
+        CalendarDef(String entityId, String label, String dotColor, boolean hidden) {
             this.entityId = entityId;
             this.label = label;
             this.dotColor = dotColor;
+            this.hidden = hidden;
         }
     }
 
@@ -49,6 +58,7 @@ final class AgendaController {
         final String entityId;
         final long sortKey;
         final boolean isToday;
+        final boolean hidden;
 
         EventItem(
             String summary,
@@ -60,6 +70,20 @@ final class AgendaController {
             long sortKey,
             boolean isToday
         ) {
+            this(summary, timeStr, todayTimeStr, dotColor, calLabel, entityId, sortKey, isToday, false);
+        }
+
+        EventItem(
+            String summary,
+            String timeStr,
+            String todayTimeStr,
+            String dotColor,
+            String calLabel,
+            String entityId,
+            long sortKey,
+            boolean isToday,
+            boolean hidden
+        ) {
             this.summary = summary;
             this.timeStr = timeStr;
             this.todayTimeStr = todayTimeStr;
@@ -68,6 +92,7 @@ final class AgendaController {
             this.entityId = entityId;
             this.sortKey = sortKey;
             this.isToday = isToday;
+            this.hidden = hidden;
         }
     }
 
@@ -83,6 +108,7 @@ final class AgendaController {
     private HearthI18n i18n;
     private String parsedLanguage = "";
     private List<CalendarDef> discoveredCalendars = Collections.emptyList();
+    private Set<String> extraCardCalendars = Collections.emptySet();
     private boolean discoveryDone;
     private long lastFetchMs;
     private boolean loaded;
@@ -96,6 +122,7 @@ final class AgendaController {
         this.i18n = i18n;
         this.parsedLanguage = i18n != null ? i18n.language() : "";
         this.discoveredCalendars = Collections.emptyList();
+        this.extraCardCalendars = Collections.emptySet();
         this.discoveryDone = false;
         this.loaded = false;
         this.error = false;
@@ -122,6 +149,22 @@ final class AgendaController {
         } else {
             publishSnapshot(false);
         }
+    }
+
+    synchronized void setExtraCardCalendars(Set<String> cardCalendars, long nowMs) {
+        Set<String> next = cardCalendars == null ? Collections.<String>emptySet() : new HashSet<>(cardCalendars);
+        if (next.equals(this.extraCardCalendars)) return;
+        this.extraCardCalendars = next;
+        if (host != null && discoveryDone) {
+            lastFetchMs = nowMs;
+            fetchEvents(nowMs);
+        }
+    }
+
+    synchronized void onActiveUserChanged(long nowMs) {
+        if (host == null) return;
+        discoveryDone = false;
+        refreshNow(nowMs);
     }
 
     synchronized boolean needsQuickRetry() {
@@ -229,13 +272,30 @@ final class AgendaController {
                     color = c;
                 }
             }
-            found.add(new CalendarDef(eid, label, color));
+            boolean hidden = Boolean.TRUE.equals(entry.get("hidden"));
+            found.add(new CalendarDef(eid, label, color, hidden));
         }
         return found;
     }
 
     private List<CalendarDef> effectiveCalendars() {
-        return new ArrayList<>(discoveredCalendars);
+        List<CalendarDef> merged = new ArrayList<>(discoveredCalendars);
+        Set<String> seen = new HashSet<>(merged.size());
+        for (CalendarDef def : merged) {
+            seen.add(def.entityId);
+        }
+        if (!extraCardCalendars.isEmpty()) {
+            List<String> sortedExtras = new ArrayList<>(extraCardCalendars);
+            Collections.sort(sortedExtras);
+            for (String eid : sortedExtras) {
+                if (seen.add(eid)) {
+                    String color = DOT_PALETTE[merged.size() % DOT_PALETTE.length];
+                    // Mark extra calendars (not in Settings > Calendar) as hidden for unfiltered views
+                    merged.add(new CalendarDef(eid, prettifyEntityId(eid), color, true));
+                }
+            }
+        }
+        return merged;
     }
 
     private void fetchEvents(final long nowMs) {
@@ -365,7 +425,17 @@ final class AgendaController {
                         sortKey = 0L;
                     }
                 }
-                merged.add(new EventItem(summary, timeStr, todayTimeStr, cal.dotColor, cal.label, cal.entityId, sortKey, isToday));
+                merged.add(new EventItem(
+                    summary,
+                    timeStr,
+                    todayTimeStr,
+                    cal.dotColor,
+                    cal.label,
+                    cal.entityId,
+                    sortKey,
+                    isToday,
+                    cal.hidden
+                ));
             }
         }
         Collections.sort(merged, new Comparator<EventItem>() {
@@ -379,13 +449,16 @@ final class AgendaController {
 
     private void publishSnapshot(boolean force) {
         if (host == null) return;
+        List<EventItem> visibleDefaultItems = filterVisible(items);
+        List<EventItem> visibleDefaultToday = filterVisible(todayItems);
+
         Map<String, Object> out = new HashMap<>();
         out.put("loaded", loaded);
         out.put("error", error);
-        out.put("count", items.size());
-        out.put("overflow", Math.max(0, items.size() - MAX_VISIBLE_EVENTS));
-        out.put("todayCount", todayItems.size());
-        out.put("todayOverflow", Math.max(0, todayItems.size() - MAX_VISIBLE_EVENTS));
+        out.put("count", visibleDefaultItems.size());
+        out.put("overflow", Math.max(0, visibleDefaultItems.size() - MAX_VISIBLE_EVENTS));
+        out.put("todayCount", visibleDefaultToday.size());
+        out.put("todayOverflow", Math.max(0, visibleDefaultToday.size() - MAX_VISIBLE_EVENTS));
         if (!loaded) {
             String msg = i18n != null ? i18n.get("common.loading", "Loading\u2026") : "Loading\u2026";
             out.put("emptyText", msg);
@@ -404,10 +477,10 @@ final class AgendaController {
         }
 
         for (int i = 0; i < MAX_VISIBLE_EVENTS; i++) {
-            boolean vis = i < items.size();
+            boolean vis = i < visibleDefaultItems.size();
             out.put("e" + i + "_visible", vis);
             if (vis) {
-                EventItem ev = items.get(i);
+                EventItem ev = visibleDefaultItems.get(i);
                 out.put("e" + i + "_summary", ev.summary);
                 out.put("e" + i + "_time", ev.timeStr);
                 out.put("e" + i + "_dot", ev.dotColor);
@@ -419,10 +492,10 @@ final class AgendaController {
                 out.put("e" + i + "_cal", "");
             }
 
-            boolean tVis = i < todayItems.size();
+            boolean tVis = i < visibleDefaultToday.size();
             out.put("t" + i + "_visible", tVis);
             if (tVis) {
-                EventItem tev = todayItems.get(i);
+                EventItem tev = visibleDefaultToday.get(i);
                 out.put("t" + i + "_summary", tev.summary);
                 out.put("t" + i + "_time", tev.todayTimeStr);
                 out.put("t" + i + "_dot", tev.dotColor);
@@ -445,6 +518,15 @@ final class AgendaController {
         } catch (UnsupportedOperationException | IllegalStateException | IllegalArgumentException error) {
             safeLog("Agenda publishCardData failed: " + error.getMessage());
         }
+    }
+
+    private static List<EventItem> filterVisible(List<EventItem> source) {
+        if (source.isEmpty()) return Collections.emptyList();
+        List<EventItem> out = new ArrayList<>(source.size());
+        for (EventItem ev : source) {
+            if (!ev.hidden) out.add(ev);
+        }
+        return out;
     }
 
     static String extractStartValue(Object rawStart) {
@@ -471,6 +553,7 @@ final class AgendaController {
             row.put("dot", ev.dotColor);
             row.put("cal", ev.calLabel);
             row.put("entity", ev.entityId);
+            row.put("hidden", ev.hidden);
             list.add(row);
         }
         return list;

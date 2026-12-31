@@ -10,7 +10,7 @@
     "sel_cals": "=filter(map(config.calendars ?? [], c => c.entity ?? c), id => id != null && id != '')",
     "has_filter": "=len(sel_cals) > 0",
     "raw_events": "=is_today ? (data.agenda.todayEvents ?? []) : (data.agenda.events ?? [])",
-    "filtered_events": "=has_filter ? filter(raw_events, ev => contains(sel_cals, ev.entity)) : raw_events",
+    "filtered_events": "=has_filter ? filter(raw_events, ev => contains(sel_cals, ev.entity)) : filter(raw_events, ev => ev.hidden != true)",
     "visible_events": "=slice(filtered_events, 0, 5)",
     "total_count": "=len(filtered_events)",
     "overflow_count": "=total_count > 5 ? total_count - 5 : 0"
@@ -115,7 +115,7 @@
                 "width": 10,
                 "height": 10,
                 "radius": 999,
-                "fill": "=item.dot ?? skin.primary"
+                "fill": "=find(calendars ?? [], c => c.entity == item.entity).color ?? item.dot ?? skin.primary"
               },
               {
                 "type": "text",

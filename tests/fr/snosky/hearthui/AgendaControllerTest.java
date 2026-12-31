@@ -14,6 +14,7 @@ public final class AgendaControllerTest {
         testParseResponseIncludesEntityIdAndBuildsMaps();
         testParseResponseSupportsMapStartAndUnwrappedPayload();
         testToEventMapListRespectsLimit();
+        testParseCalendarsReadsHiddenFlagAndExtractsCardCalendars();
         System.out.println("AgendaControllerTest passed");
     }
 
@@ -141,6 +142,57 @@ public final class AgendaControllerTest {
         List<Map<String, Object>> maps = AgendaController.toEventMapList(items, 2);
         if (maps.size() != 2) {
             throw new AssertionError("Expected limit of 2, got " + maps.size());
+        }
+    }
+
+    private static void testParseCalendarsReadsHiddenFlagAndExtractsCardCalendars() {
+        Map<String, Object> calVisible = new HashMap<>();
+        calVisible.put("entity", "calendar.home");
+        calVisible.put("name", "Home");
+        calVisible.put("color", "#45c289");
+        calVisible.put("hidden", false);
+
+        Map<String, Object> calHidden = new HashMap<>();
+        calHidden.put("entity", "calendar.private");
+        calHidden.put("name", "Private");
+        calHidden.put("color", "#cb90b9");
+        calHidden.put("hidden", true);
+
+        Map<String, Object> payload = Collections.<String, Object>singletonMap(
+            "calendars",
+            Arrays.asList(calVisible, calHidden)
+        );
+        List<AgendaController.CalendarDef> parsed = AgendaController.parseCalendarsResponse(payload);
+        if (parsed.size() != 2 || parsed.get(0).hidden || !parsed.get(1).hidden) {
+            throw new AssertionError("Expected second calendar to preserve hidden=true");
+        }
+
+        List<AgendaController.EventItem> evs = Collections.singletonList(
+            new AgendaController.EventItem("Secret", "Today 09:00", "09:00", "#cb90b9", "Private", "calendar.private", 1L, true, true)
+        );
+        List<Map<String, Object>> maps = AgendaController.toEventMapList(evs, 5);
+        if (!Boolean.TRUE.equals(maps.get(0).get("hidden"))) {
+            throw new AssertionError("Expected hidden=true in exported event map");
+        }
+
+        Map<String, Object> cardSettings = Collections.<String, Object>singletonMap(
+            "cards",
+            Collections.<String, Object>singletonMap(
+                "agenda",
+                Collections.singletonList(
+                    Collections.<String, Object>singletonMap(
+                        "calendars",
+                        Arrays.asList(
+                            Collections.<String, Object>singletonMap("entity", "calendar.private"),
+                            "calendar.holidays"
+                        )
+                    )
+                )
+            )
+        );
+        java.util.Set<String> extracted = HearthUiPlugin.extractAgendaCardCalendars(cardSettings);
+        if (!extracted.contains("calendar.private") || !extracted.contains("calendar.holidays") || extracted.size() != 2) {
+            throw new AssertionError("Unexpected extracted calendars: " + extracted);
         }
     }
 }

@@ -1,9 +1,6 @@
 {
-  "type": "column",
-  "fill": true,
-  "justify": "center",
-  "align": "center",
-  "gap": 8,
+  "type": "box",
+  "padding": "=size.pad ?? 12",
   "let": {
     "cfg_color_raw": "=config.icon_color != null && config.icon_color != '' ? config.icon_color : (config.color != null && config.color != '' ? config.color : null)",
     "cfg_color": "=cfg_color_raw == null || cfg_color_raw == 'state' || cfg_color_raw == 'default' || cfg_color_raw == 'disabled' ? null : (cfg_color_raw == 'primary' || cfg_color_raw == 'accent' ? skin.primary : (color(cfg_color_raw) ?? card.color))",
@@ -12,38 +9,184 @@
     "has_complex_rule": "=any(config.color_rules ?? [], r => r.color != null && r.color != '' && (len(r.conditions ?? []) != 1 || r.conditions[0].condition != 'state'))",
     "complex_rule_active": "=has_complex_rule && card.color != null && card.color != skin.inactive && card.color != skin.muted && card.color != (entity.id != null ? domain_color(entity.id) : null) && card.color != skin.primary",
     "accent": "=rule_color ?? (complex_rule_active ? card.color : (cfg_color ?? card.color)) ?? skin.primary",
-    "is_colored": "=card.active || rule_color != null || complex_rule_active || cfg_color != null"
+    "is_colored": "=card.active || rule_color != null || complex_rule_active || cfg_color != null",
+    "icon_mult": "=clamp(num(config.icon_scale) ?? 100, 50, 400) / 100",
+    "disc_sz": "=clamp(size.disc * 1.1 * icon_mult, 24, 112)",
+    "show_ic": "=config.show_icon != false",
+    "show_nm": "=config.show_name != false",
+    "show_st": "=config.show_state == true",
+    "is_horiz": "=config.layout == 'horizontal'",
+    "is_sq": "=config.layout == 'square'"
   },
-  "children": [
-    {
-      "type": "box",
-      "width": "=size.disc * 1.1",
-      "height": "=size.disc * 1.1",
-      "radius": 14,
-      "align": "center",
-      "fill": "=is_colored ? alpha(accent, 0.2) : skin.box",
-      "border": "=is_colored ? alpha(accent, 0.4) : skin.border",
-      "border_width": 1,
-      "animate": 200,
-      "child": {
-        "type": "icon",
-        "icon": "=card.icon",
-        "size": "=size.disc * 0.58",
-        "color": "=is_colored ? accent : skin.muted",
-        "spin": {
-          "speed": 220,
-          "while": "=card.active && entity.domain == 'fan'"
-        }
+  "child": {
+    "type": "stack",
+    "children": [
+      {
+        "type": "column",
+        "fill": true,
+        "justify": "center",
+        "align": "center",
+        "gap": 8,
+        "visible": "=!is_horiz && !is_sq",
+        "children": [
+          {
+            "type": "box",
+            "width": "=disc_sz",
+            "height": "=disc_sz",
+            "radius": "=clamp(disc_sz * 0.32, 10, 20)",
+            "align": "center",
+            "fill": "=is_colored ? alpha(accent, 0.2) : skin.box",
+            "border": "=is_colored ? alpha(accent, 0.4) : skin.border",
+            "border_width": 1,
+            "animate": 200,
+            "visible": "=show_ic",
+            "child": {
+              "type": "icon",
+              "icon": "=card.icon",
+              "size": "=disc_sz * 0.54",
+              "color": "=is_colored ? accent : skin.muted",
+              "spin": {
+                "speed": 220,
+                "while": "=card.active && entity.domain == 'fan'"
+              }
+            }
+          },
+          {
+            "type": "text",
+            "text": "=card.name",
+            "size": "=size.name",
+            "weight": "semibold",
+            "color": "skin.text",
+            "align": "center",
+            "max_lines": 2,
+            "visible": "=show_nm"
+          },
+          {
+            "type": "text",
+            "text": "=card.state",
+            "size": "=size.state",
+            "color": "skin.muted",
+            "align": "center",
+            "max_lines": 1,
+            "visible": "=show_st"
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "fill": true,
+        "align": "center",
+        "justify": "center",
+        "gap": 10,
+        "visible": "=is_horiz",
+        "children": [
+          {
+            "type": "box",
+            "width": "=disc_sz",
+            "height": "=disc_sz",
+            "radius": "=clamp(disc_sz * 0.32, 10, 20)",
+            "align": "center",
+            "fill": "=is_colored ? alpha(accent, 0.2) : skin.box",
+            "border": "=is_colored ? alpha(accent, 0.4) : skin.border",
+            "border_width": 1,
+            "animate": 200,
+            "visible": "=show_ic",
+            "child": {
+              "type": "icon",
+              "icon": "=card.icon",
+              "size": "=disc_sz * 0.54",
+              "color": "=is_colored ? accent : skin.muted",
+              "spin": {
+                "speed": 220,
+                "while": "=card.active && entity.domain == 'fan'"
+              }
+            }
+          },
+          {
+            "type": "column",
+            "align": "start",
+            "justify": "center",
+            "gap": 2,
+            "visible": "=show_nm || show_st",
+            "children": [
+              {
+                "type": "text",
+                "text": "=card.name",
+                "size": "=size.name",
+                "weight": "semibold",
+                "color": "skin.text",
+                "max_lines": 2,
+                "visible": "=show_nm"
+              },
+              {
+                "type": "text",
+                "text": "=card.state",
+                "size": "=size.state",
+                "color": "skin.muted",
+                "max_lines": 1,
+                "visible": "=show_st"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "column",
+        "fill": true,
+        "align": "start",
+        "justify": "between",
+        "gap": 8,
+        "visible": "=is_sq",
+        "children": [
+          {
+            "type": "box",
+            "width": "=disc_sz",
+            "height": "=disc_sz",
+            "radius": "=clamp(disc_sz * 0.32, 10, 20)",
+            "align": "center",
+            "fill": "=is_colored ? alpha(accent, 0.2) : skin.box",
+            "border": "=is_colored ? alpha(accent, 0.4) : skin.border",
+            "border_width": 1,
+            "animate": 200,
+            "visible": "=show_ic",
+            "child": {
+              "type": "icon",
+              "icon": "=card.icon",
+              "size": "=disc_sz * 0.54",
+              "color": "=is_colored ? accent : skin.muted",
+              "spin": {
+                "speed": 220,
+                "while": "=card.active && entity.domain == 'fan'"
+              }
+            }
+          },
+          {
+            "type": "column",
+            "align": "start",
+            "gap": 2,
+            "visible": "=show_nm || show_st",
+            "children": [
+              {
+                "type": "text",
+                "text": "=card.name",
+                "size": "=size.name",
+                "weight": "semibold",
+                "color": "skin.text",
+                "max_lines": 2,
+                "visible": "=show_nm"
+              },
+              {
+                "type": "text",
+                "text": "=card.state",
+                "size": "=size.state",
+                "color": "skin.muted",
+                "max_lines": 1,
+                "visible": "=show_st"
+              }
+            ]
+          }
+        ]
       }
-    },
-    {
-      "type": "text",
-      "text": "=card.name",
-      "size": "=size.name",
-      "weight": "semibold",
-      "color": "skin.text",
-      "align": "center",
-      "max_lines": 2
-    }
-  ]
+    ]
+  }
 }

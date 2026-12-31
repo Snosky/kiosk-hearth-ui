@@ -6,19 +6,25 @@ import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import me.jxl.kiosk.plugins.KioskPlugin;
 import me.jxl.kiosk.plugins.PluginHost;
+import me.jxl.kiosk.plugins.VisualizerSpec;
 
 /**
  * Hearth UI Kiosk Satellite Plugin entry point.
  *
  * <p>Provides:
  * <ul>
- *   <li>Warm Glass / Warm Matte native dashboard skins and cards</li>
- *   <li>Live published card data ({@code data.i18n}, {@code data.clock}, {@code data.agenda})</li>
+ *   <li>Warm Glass / Warm Matte native dashboard skins, cards, and starter templates</li>
+ *   <li>Now Playing music visualizers ({@code hearth_ember_bars}, {@code hearth_organic_wave})</li>
+ *   <li>Live published card data ({@code data.i18n}, {@code data.clock}, {@code data.agenda})
+ *       with visibility gating, active-user calendar privacy, and per-card settings discovery</li>
+ *   <li>Offline QR code texture renderer ({@code qr_code})</li>
  *   <li>Interactive native modal overlays ({@code openDropdown}, {@code openAlarmKeypad},
  *       {@code openClimate})</li>
  * </ul>
@@ -27,6 +33,7 @@ public final class HearthUiPlugin implements KioskPlugin {
     static final String CARD_DATA_I18N = "i18n";
     static final String CARD_DATA_CLOCK = "clock";
     static final String CARD_KEY_CLOCK_WEATHER = "clock-weather";
+    static final String CARD_KEY_AGENDA = "agenda";
 
     static final String CMD_OPEN_DROPDOWN = "openDropdown";
     static final String CMD_OPEN_ALARM_KEYPAD = "openAlarmKeypad";
@@ -54,6 +61,8 @@ public final class HearthUiPlugin implements KioskPlugin {
     private boolean compactDevice;
     private boolean cardStateSupported;
     private boolean clockCardShown = true;
+    private boolean agendaCardPlaced = true;
+    private boolean agendaCardShown = true;
     private Map<String, Object> lastPublishedClock;
     private Thread tickerThread;
     private volatile boolean running;
@@ -73,21 +82,17 @@ public final class HearthUiPlugin implements KioskPlugin {
         this.compactDevice = false;
         this.cardStateSupported = false;
         this.clockCardShown = true;
+        this.agendaCardPlaced = true;
+        this.agendaCardShown = true;
         this.lastPublishedClock = null;
 
         applyLanguageIfNeeded(true, false);
 
-        try {
-            host.subscribe("host.info");
-        } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException ignored) {}
-
-        try {
-            host.subscribe("dashboard.cards");
-        } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException ignored) {}
-
-        try {
-            host.subscribe("calendars.state");
-        } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException ignored) {}
+        safeSubscribe("host.info");
+        safeSubscribe("dashboard.cards");
+        safeSubscribe("cards.settings");
+        safeSubscribe("calendars.state");
+        safeSubscribe("user.state");
 
         final int startGen = this.sessionGeneration;
         try {
@@ -113,12 +118,98 @@ public final class HearthUiPlugin implements KioskPlugin {
         agenda.attach(host, this.i18n, System.currentTimeMillis());
         this.controllersAttached = true;
 
+        refreshCardSettings(startGen);
+
         try {
             host.publishCardRenderer(QrCodeCardRenderer.RENDERER_KEY, QrCodeCardRenderer::new);
         } catch (UnsupportedOperationException | IllegalStateException ignored) {}
 
+        publishVisualizers();
+
         fetchHaConfig();
         startTickerThread();
+    }
+
+    private void safeSubscribe(String event) {
+        if (host == null) return;
+        try {
+            host.subscribe(event);
+        } catch (IllegalArgumentException | UnsupportedOperationException | IllegalStateException ignored) {}
+    }
+
+    private void publishVisualizers() {
+        if (host == null) return;
+        try {
+            host.publishVisualizer(
+                HearthBarsVisualizerView.KEY,
+                HearthBarsVisualizerView.TITLE,
+                new VisualizerSpec()
+                    .bands(HearthBarsVisualizerView.BANDS)
+                    .framesPerSecond(60)
+                    .thumbnail(HearthBarsVisualizerView.THUMBNAIL),
+                (context, theme) -> new HearthBarsVisualizerView(context)
+            );
+            host.publishVisualizer(
+                HearthWaveVisualizerView.KEY,
+                HearthWaveVisualizerView.TITLE,
+                new VisualizerSpec()
+                    .bands(HearthWaveVisualizerView.BANDS)
+                    .framesPerSecond(60)
+                    .thumbnail(HearthWaveVisualizerView.THUMBNAIL),
+                (context, theme) -> new HearthWaveVisualizerView(context)
+            );
+        } catch (UnsupportedOperationException | LinkageError | IllegalStateException ignored) {}
+    }
+
+    private void removeVisualizers() {
+        if (host == null) return;
+        try {
+            host.removeVisualizer(HearthBarsVisualizerView.KEY);
+            host.removeVisualizer(HearthWaveVisualizerView.KEY);
+        } catch (UnsupportedOperationException | LinkageError | IllegalStateException ignored) {}
+    }
+
+    private void refreshCardSettings(final int expectedGen) {
+        if (host == null) return;
+        try {
+            host.executeCommand("getCardSettings", Collections.<String, Object>emptyMap(), (ok, data, error) -> {
+                synchronized (HearthUiPlugin.this) {
+                    if (this.host == null || expectedGen != this.sessionGeneration || !ok || !(data instanceof Map)) {
+                        return;
+                    }
+                    Set<String> extraCalendars = extractAgendaCardCalendars((Map<?, ?>) data);
+                    agenda.setExtraCardCalendars(extraCalendars, System.currentTimeMillis());
+                }
+            });
+        } catch (UnsupportedOperationException | IllegalStateException ignored) {}
+    }
+
+    static Set<String> extractAgendaCardCalendars(Map<?, ?> data) {
+        if (data == null) return Collections.emptySet();
+        Object cardsObj = data.get("cards");
+        if (!(cardsObj instanceof Map)) return Collections.emptySet();
+        Object agendaListObj = ((Map<?, ?>) cardsObj).get(CARD_KEY_AGENDA);
+        if (!(agendaListObj instanceof List)) return Collections.emptySet();
+
+        Set<String> ids = new HashSet<>();
+        for (Object cardObj : (List<?>) agendaListObj) {
+            if (!(cardObj instanceof Map)) continue;
+            Object calsObj = ((Map<?, ?>) cardObj).get("calendars");
+            if (!(calsObj instanceof List)) continue;
+            for (Object item : (List<?>) calsObj) {
+                String eid = null;
+                if (item instanceof String) {
+                    eid = ((String) item).trim();
+                } else if (item instanceof Map) {
+                    Object raw = ((Map<?, ?>) item).get("entity");
+                    if (raw instanceof String) eid = ((String) raw).trim();
+                }
+                if (eid != null && eid.startsWith("calendar.")) {
+                    ids.add(eid);
+                }
+            }
+        }
+        return ids;
     }
 
     @Override
@@ -242,8 +333,18 @@ public final class HearthUiPlugin implements KioskPlugin {
             updateCardState(data);
             return;
         }
+        if ("ks.cards.settings".equals(event)) {
+            refreshCardSettings(this.sessionGeneration);
+            return;
+        }
         if ("ks.calendars.state".equals(event)) {
             agenda.onCalendarsStateEvent(data, System.currentTimeMillis());
+            return;
+        }
+        if ("ks.user.state".equals(event)) {
+            if (!cardStateSupported || agendaCardPlaced) {
+                agenda.onActiveUserChanged(System.currentTimeMillis());
+            }
             return;
         }
         if ("overlay.closed".equals(event)) {
@@ -272,12 +373,15 @@ public final class HearthUiPlugin implements KioskPlugin {
         modalOverlay.close();
         alarmKeypad.detach();
         agenda.detach();
+        removeVisualizers();
         try {
             host.removeCardRenderer(QrCodeCardRenderer.RENDERER_KEY);
         } catch (UnsupportedOperationException | IllegalStateException ignored) {}
         lastPublishedClock = null;
         cardStateSupported = false;
         clockCardShown = true;
+        agendaCardPlaced = true;
+        agendaCardShown = true;
         deviceInfo = Collections.emptyMap();
         haLanguage = "";
         haConfigLoaded = false;
@@ -295,6 +399,16 @@ public final class HearthUiPlugin implements KioskPlugin {
     /** Exposed for unit tests. */
     synchronized boolean isClockCardShown() {
         return clockCardShown;
+    }
+
+    /** Exposed for unit tests. */
+    synchronized boolean isAgendaCardPlaced() {
+        return agendaCardPlaced;
+    }
+
+    /** Exposed for unit tests. */
+    synchronized boolean isAgendaCardShown() {
+        return agendaCardShown;
     }
 
     /** Exposed for unit tests. */
@@ -332,10 +446,12 @@ public final class HearthUiPlugin implements KioskPlugin {
                             fetchHaConfig();
                         }
                     }
-                    long agendaStep = agenda.needsQuickRetry() ? 15000L : 60000L;
-                    if (now - lastAgendaMs >= agendaStep) {
-                        lastAgendaMs = now;
-                        agenda.maybeRefresh(now);
+                    if (!cardStateSupported || agendaCardShown) {
+                        long agendaStep = agenda.needsQuickRetry() ? 15000L : 60000L;
+                        if (now - lastAgendaMs >= agendaStep) {
+                            lastAgendaMs = now;
+                            agenda.maybeRefresh(now);
+                        }
                     }
                 }
             }
@@ -412,26 +528,36 @@ public final class HearthUiPlugin implements KioskPlugin {
     private void updateCardState(Map<?, ?> data) {
         if (data == null) return;
         cardStateSupported = true;
-        boolean nextShown = resolveClockCardShown(data);
-        boolean becameVisible = nextShown && !clockCardShown;
-        clockCardShown = nextShown;
-        if (becameVisible) {
+
+        boolean nextClockShown = resolveCardCount(data, CARD_KEY_CLOCK_WEATHER, "shown") > 0;
+        boolean clockBecameVisible = nextClockShown && !clockCardShown;
+        clockCardShown = nextClockShown;
+        if (clockBecameVisible) {
             publishClockData(true);
+        }
+
+        boolean nextAgendaPlaced = resolveCardCount(data, CARD_KEY_AGENDA, "placed") > 0;
+        boolean nextAgendaShown = resolveCardCount(data, CARD_KEY_AGENDA, "shown") > 0;
+        boolean agendaBecameVisible = nextAgendaShown && !agendaCardShown;
+        agendaCardPlaced = nextAgendaPlaced;
+        agendaCardShown = nextAgendaShown;
+        if (agendaBecameVisible && controllersAttached) {
+            agenda.maybeRefresh(System.currentTimeMillis());
         }
     }
 
-    private static boolean resolveClockCardShown(Map<?, ?> data) {
+    private static int resolveCardCount(Map<?, ?> data, String cardKey, String field) {
         Object cardsObj = data.get("cards");
         if (cardsObj instanceof Map) {
-            Object clockObj = ((Map<?, ?>) cardsObj).get(CARD_KEY_CLOCK_WEATHER);
-            if (clockObj instanceof Map) {
-                Object shownObj = ((Map<?, ?>) clockObj).get("shown");
-                return shownObj instanceof Number && ((Number) shownObj).intValue() > 0;
+            Object entryObj = ((Map<?, ?>) cardsObj).get(cardKey);
+            if (entryObj instanceof Map) {
+                Object val = ((Map<?, ?>) entryObj).get(field);
+                return val instanceof Number ? ((Number) val).intValue() : 0;
             }
-            return false;
+            return 0;
         }
-        Object shownObj = data.get("shown");
-        return shownObj instanceof Number && ((Number) shownObj).intValue() > 0;
+        Object val = data.get(field);
+        return val instanceof Number ? ((Number) val).intValue() : 0;
     }
 
     private void publishClockData(boolean force) {

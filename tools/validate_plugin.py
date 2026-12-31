@@ -14,6 +14,9 @@ from plugin_manifest import build_manifest
 
 
 MAX_CARD_TEMPLATE_BYTES = 64 * 1024
+MAX_DASHBOARD_TEMPLATE_BYTES = 128 * 1024
+MAX_TEMPLATE_PREVIEW_BYTES = 512 * 1024
+MAX_VISUALIZER_THUMBNAIL_BYTES = 256 * 1024
 PLUGIN_LINK_RE = re.compile(r"ks://plugin/([^/'\"\s]+)/([^/'\"\s?]+)")
 
 
@@ -145,6 +148,41 @@ def validate_plugin(plugin_root: Path) -> None:
                 plugin_id=plugin_id,
                 declared_commands=declared_commands,
             )
+
+    for tpl in dashboard.get("templates", []):
+        tpl_ref = tpl.get("template")
+        if tpl_ref:
+            tpl_path = assets_dir / tpl_ref
+            if not tpl_path.is_file():
+                raise ValueError(f"Missing dashboard template: assets/{tpl_ref}")
+            raw = tpl_path.read_bytes()
+            parsed = json.loads(raw.decode("utf-8"))
+            if not isinstance(parsed, dict):
+                raise ValueError(f"Dashboard template assets/{tpl_ref} must be a JSON object")
+            if len(raw) > MAX_DASHBOARD_TEMPLATE_BYTES:
+                raise ValueError(
+                    f"Dashboard template assets/{tpl_ref} is {len(raw)} bytes, exceeding "
+                    f"{MAX_DASHBOARD_TEMPLATE_BYTES}-byte (128 KB) limit"
+                )
+        preview_ref = tpl.get("preview")
+        if preview_ref:
+            preview_path = assets_dir / preview_ref
+            if not preview_path.is_file():
+                raise ValueError(f"Missing dashboard template preview: assets/{preview_ref}")
+            if preview_path.stat().st_size > MAX_TEMPLATE_PREVIEW_BYTES:
+                raise ValueError(
+                    f"Dashboard template preview assets/{preview_ref} exceeds "
+                    f"{MAX_TEMPLATE_PREVIEW_BYTES}-byte (512 KB) limit"
+                )
+
+    vis_dir = assets_dir / "visualizers"
+    if vis_dir.is_dir():
+        for thumb in sorted(vis_dir.glob("*")):
+            if thumb.is_file() and thumb.stat().st_size > MAX_VISUALIZER_THUMBNAIL_BYTES:
+                raise ValueError(
+                    f"Visualizer thumbnail {thumb.relative_to(plugin_root)} exceeds "
+                    f"{MAX_VISUALIZER_THUMBNAIL_BYTES}-byte (256 KB) limit"
+                )
 
     validate_i18n(assets_dir)
 

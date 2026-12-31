@@ -14,16 +14,45 @@ SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
 ALLOWED_CAPABILITIES = {
     "dashboard.skin",
     "dashboard.card",
+    "dashboard.template",
     "overlay",
+    "view",
+    "native",
     "entities",
     "host.read",
     "host.control",
     "ha",
+    "shizuku",
+    "screensaver",
+    "screensaver.mode",
+    "noise",
     "voice.skin",
     "voice.text",
+    "voice.speak",
+    "vision.match",
     "voice.match",
-    "screensaver",
+    "camera",
+    "barcode",
+    "microphone",
+    "ma",
     "player",
+    "visualizer",
+    "playback.audio",
+    "device.owner",
+}
+
+APP_VERSION_RE = re.compile(r"^[0-9]{4}\.(?:[1-9]|1[0-2])\.(?:0|[1-9][0-9]{0,3})$")
+CAPABILITY_APP_VERSIONS = {
+    "dashboard.skin": "2026.12.3",
+    "dashboard.card": "2026.12.3",
+    "dashboard.template": "2026.12.3",
+    "vision.match": "2026.12.20",
+    "voice.match": "2026.12.20",
+    "microphone": "2026.12.28",
+    "view": "2026.12.29",
+    "voice.speak": "2026.12.41",
+    "visualizer": "2026.12.45",
+    "playback.audio": "2026.12.45",
 }
 
 ALLOWED_CARD_GROUPS = {
@@ -55,11 +84,17 @@ ALLOWED_LIST_FIELD_TYPES = {
     "cameraView",
 }
 MAX_CARDS = 16
+MAX_TEMPLATES = 8
 MAX_CARD_SETTINGS = 24
 MAX_CARD_DESCRIPTION_CHARS = 120
 MAX_LIST_ITEMS = 32
 MAX_MANIFEST_BYTES = 32 * 1024
 DISPLAY_NAME_PREFIX = "Hearth UI - "
+
+
+def _parse_app_version(version: str) -> tuple[int, int, int]:
+    parts = version.split(".")
+    return (int(parts[0]), int(parts[1]), int(parts[2]))
 
 
 def validate_manifest_data(data: dict[str, Any]) -> None:
@@ -88,6 +123,19 @@ def validate_manifest_data(data: dict[str, Any]) -> None:
     if unknown_caps:
         raise ValueError(f"Unsupported capabilities: {sorted(unknown_caps)}")
 
+    min_app_version = data.get("minAppVersion")
+    if min_app_version is not None:
+        if not isinstance(min_app_version, str) or not APP_VERSION_RE.match(min_app_version):
+            raise ValueError(f"minAppVersion '{min_app_version}' must match YYYY.M.N")
+        parsed_min = _parse_app_version(min_app_version)
+        for cap in capabilities:
+            required_ver = CAPABILITY_APP_VERSIONS.get(cap)
+            if required_ver and parsed_min < _parse_app_version(required_ver):
+                raise ValueError(
+                    f"Capability '{cap}' requires minAppVersion >= '{required_ver}' "
+                    f"(got '{min_app_version}')"
+                )
+
     if "commands" in data:
         _validate_commands(data["commands"])
 
@@ -95,8 +143,14 @@ def validate_manifest_data(data: dict[str, Any]) -> None:
     if not isinstance(dashboard, dict):
         raise ValueError("dashboard must be an object")
 
-    _validate_skins(dashboard.get("skins", []))
+    skin_keys = _validate_skins(dashboard.get("skins", []))
     _validate_cards(dashboard.get("cards", []))
+    templates = dashboard.get("templates", [])
+    _validate_templates(templates, skin_keys)
+    if "dashboard.template" in capabilities and not templates:
+        raise ValueError("Capability 'dashboard.template' requires at least one entry in dashboard.templates")
+    if templates and "dashboard.template" not in capabilities:
+        raise ValueError("dashboard.templates requires 'dashboard.template' capability")
 
 
 def _validate_commands(commands: Any) -> None:
@@ -124,7 +178,7 @@ def _validate_commands(commands: Any) -> None:
             raise ValueError(f"Command '{cmd_id}' must define a non-empty 'title'")
 
 
-def _validate_skins(skins: Any) -> None:
+def _validate_skins(skins: Any) -> set[str]:
     if not isinstance(skins, list):
         raise ValueError("dashboard.skins must be a list")
 
@@ -144,6 +198,41 @@ def _validate_skins(skins: Any) -> None:
             raise ValueError(f"Skin '{key}' name must start with '{DISPLAY_NAME_PREFIX}'")
         if not isinstance(skin.get("skin"), str) or not skin["skin"].strip():
             raise ValueError(f"Skin '{key}' must define a non-empty 'skin' path")
+    return seen_keys
+
+
+def _validate_templates(templates: Any, skin_keys: set[str]) -> None:
+    if not isinstance(templates, list):
+        raise ValueError("dashboard.templates must be a list")
+    if len(templates) > MAX_TEMPLATES:
+        raise ValueError(f"dashboard.templates must contain at most {MAX_TEMPLATES} entries")
+
+    seen_keys: set[str] = set()
+    for tpl in templates:
+        if not isinstance(tpl, dict):
+            raise ValueError("Each template entry must be an object")
+        key = tpl.get("key")
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("Each template must define a non-empty 'key'")
+        if key in seen_keys:
+            raise ValueError(f"Duplicate template key: {key}")
+        seen_keys.add(key)
+
+        name = tpl.get("name")
+        if not isinstance(name, str) or not name.startswith(DISPLAY_NAME_PREFIX):
+            raise ValueError(f"Template '{key}' name must start with '{DISPLAY_NAME_PREFIX}'")
+        if len(name) > 40:
+            raise ValueError(f"Template '{key}' name must be at most 40 characters")
+        if not isinstance(tpl.get("template"), str) or not tpl["template"].strip():
+            raise ValueError(f"Template '{key}' must define a non-empty 'template' path")
+        description = tpl.get("description")
+        if description is not None and (not isinstance(description, str) or len(description) > MAX_CARD_DESCRIPTION_CHARS):
+            raise ValueError(
+                f"Template '{key}' description must be a string of at most {MAX_CARD_DESCRIPTION_CHARS} characters"
+            )
+        skin_ref = tpl.get("skin")
+        if skin_ref is not None and skin_ref not in skin_keys:
+            raise ValueError(f"Template '{key}' references unknown skin '{skin_ref}'")
 
 
 def _validate_cards(cards: Any) -> None:

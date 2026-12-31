@@ -60,6 +60,8 @@ def run_pure_jvm_java_tests(sdk_jar: Path) -> None:
         subprocess.run(
             [
                 java_tool("javac"),
+                "-encoding",
+                "UTF-8",
                 "--release",
                 "8",
                 "-cp",
@@ -124,6 +126,8 @@ def run_java_tests(requested_platform: str | None) -> None:
         subprocess.run(
             [
                 java_tool("javac"),
+                "-encoding",
+                "UTF-8",
                 "--release",
                 "8",
                 "-cp",

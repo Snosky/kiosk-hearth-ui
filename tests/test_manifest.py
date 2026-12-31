@@ -245,5 +245,50 @@ class ManifestTest(unittest.TestCase):
                 build_manifest(path)
 
 
+    def test_accepts_dashboard_templates_and_visualizer_capability(self) -> None:
+        data = self._valid_manifest()
+        data["minAppVersion"] = "2026.12.45"
+        data["capabilities"].extend(["dashboard.template", "visualizer"])
+        data["dashboard"]["templates"] = [
+            {
+                "key": "hearth-tablet",
+                "name": "Hearth UI - Tablet",
+                "description": "Warm Bento tablet layout.",
+                "template": "templates/hearth-tablet.json",
+                "preview": "templates/hearth-tablet.png",
+                "skin": "walnut-honey",
+            }
+        ]
+        validate_manifest_data(data)
+
+    def test_rejects_visualizer_or_voice_match_with_old_min_app_version(self) -> None:
+        data = self._valid_manifest()
+        data["minAppVersion"] = "2026.12.12"
+        data["capabilities"].append("visualizer")
+        with self.assertRaisesRegex(ValueError, "2026.12.45"):
+            validate_manifest_data(data)
+
+        data = self._valid_manifest()
+        data["minAppVersion"] = "2026.12.19"
+        data["capabilities"].extend(["host.read", "voice.match"])
+        with self.assertRaisesRegex(ValueError, "2026.12.20"):
+            validate_manifest_data(data)
+
+    def test_rejects_template_referencing_unknown_skin(self) -> None:
+        data = self._valid_manifest()
+        data["minAppVersion"] = "2026.12.45"
+        data["capabilities"].append("dashboard.template")
+        data["dashboard"]["templates"] = [
+            {
+                "key": "hearth-tablet",
+                "name": "Hearth UI - Tablet",
+                "template": "templates/hearth-tablet.json",
+                "skin": "missing-skin",
+            }
+        ]
+        with self.assertRaisesRegex(ValueError, "unknown skin"):
+            validate_manifest_data(data)
+
+
 if __name__ == "__main__":
     unittest.main()

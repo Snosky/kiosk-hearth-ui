@@ -101,6 +101,8 @@ def build_plugin(plugin: Path, version_override: str | None, requested_platform:
             subprocess.run(
                 [
                     java_tool("javac"),
+                    "-encoding",
+                    "UTF-8",
                     "--release",
                     "8",
                     "-cp",
@@ -116,6 +118,8 @@ def build_plugin(plugin: Path, version_override: str | None, requested_platform:
             subprocess.run(
                 [
                     java_tool("javac"),
+                    "-encoding",
+                    "UTF-8",
                     "--release",
                     "8",
                     "-cp",

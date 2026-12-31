@@ -4,6 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## <small>0.12.1 (2026-12-31)</small>
+
+* fix(skins): restore static padding arrays in hearth-tile template ([1361ace](https://github.com/Snosky/kiosk-hearth-ui/commit/1361ace))
+
 ## 0.12.0 (2026-12-31)
 
 * docs: update README for Kiosk Satellite 2026.12.45 features ([7c5df0c](https://github.com/Snosky/kiosk-hearth-ui/commit/7c5df0c))

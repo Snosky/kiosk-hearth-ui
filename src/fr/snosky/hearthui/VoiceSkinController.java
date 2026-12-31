@@ -2,10 +2,14 @@
 package fr.snosky.hearthui;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
+import android.util.Base64;
 import android.view.View;
 import java.io.File;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -15,11 +19,13 @@ import me.jxl.kiosk.plugins.OverlaySpec;
 import me.jxl.kiosk.plugins.PluginHost;
 
 /**
- * Controls the Hearth UI Voice Skin ({@code voice.skin} + {@code voice.text}).
+ * Controls the Hearth UI Voice Skin ({@code voice.skin} + {@code voice.text} + {@code voice.match}).
  *
  * <p>Zero-overhead when not picked: subscribes only to {@code voice.skin} until the user selects
- * Hearth UI for Assistant 1 or Assistant 2. Once selected, follows turn overlay, state, level,
- * conversation text, appearance settings, and native Voice Match speaker recognition.
+ * Hearth UI for Assistant 1 or Assistant 2. Once selected, follows turn overlay, state (including
+ * companion screens and assistant slot), level, conversation text, appearance settings (including
+ * {@link OverlaySpec#opaque(boolean)} fast path at 100% backdrop), and native Voice Match speaker
+ * name + profile picture.
  */
 final class VoiceSkinController {
     static final String OVERLAY_KEY = "voice_skin";
@@ -43,7 +49,10 @@ final class VoiceSkinController {
 
     private String overlayMode = "hidden";
     private String drawnMode;
+    private boolean drawnFullOpaque;
     private String voiceState = "idle";
+    private int assistantSlot;
+    private boolean companionScreen;
     private volatile float level;
     private String command = "";
     private String answer = "";
@@ -58,7 +67,13 @@ final class VoiceSkinController {
 
     private final String paletteOption;
     private String speakerName = "";
+    private String speakerId = "";
     private int speakerColor;
+    private boolean showSpeakerName;
+    private boolean showSpeakerPicture;
+    private boolean speakerHasPicture;
+    private final Map<String, Bitmap> speakerPictureCache = new HashMap<>();
+    private String speakerPictureInFlightKey = "";
     private boolean showTools = true;
 
     VoiceSkinController() {
@@ -89,7 +104,10 @@ final class VoiceSkinController {
         this.appearanceHeard = false;
         this.overlayMode = "hidden";
         this.drawnMode = null;
+        this.drawnFullOpaque = false;
         this.voiceState = "idle";
+        this.assistantSlot = 0;
+        this.companionScreen = false;
         this.level = 0f;
         this.command = "";
         this.answer = "";
@@ -100,8 +118,9 @@ final class VoiceSkinController {
         this.backdropOpacity = null;
         this.textScale = 1.0f;
         this.reactive = true;
-        this.speakerName = "";
-        this.speakerColor = 0;
+        clearSpeakerState();
+        this.speakerPictureCache.clear();
+        this.speakerPictureInFlightKey = "";
         this.activeView = null;
         this.cachedTypeface = null;
         this.typefaceAttempted = false;
@@ -129,8 +148,9 @@ final class VoiceSkinController {
                     if ("idle".equals(voiceState) && stateMap.get("state") instanceof String) {
                         voiceState = (String) stateMap.get("state");
                     }
+                    applyVoiceStateMeta(stateMap);
                     syncTurnSubscriptions();
-                    syncOverlay();
+                    syncOverlay(false);
                 }
             });
         } catch (UnsupportedOperationException | IllegalStateException ignored) {}
@@ -169,7 +189,7 @@ final class VoiceSkinController {
             selected = Boolean.TRUE.equals(data.get("selected"));
             skinHeard = true;
             syncTurnSubscriptions();
-            syncOverlay();
+            syncOverlay(false);
             return true;
         }
         if ("ks.voice.overlay".equals(event)) {
@@ -177,11 +197,12 @@ final class VoiceSkinController {
             if ("hidden".equals(overlayMode)) {
                 level = 0f;
             }
-            syncOverlay();
+            syncOverlay(false);
             return true;
         }
         if ("ks.voice.state".equals(event)) {
             voiceState = data.get("state") instanceof String ? (String) data.get("state") : "idle";
+            applyVoiceStateMeta(data);
             if ("listening".equals(voiceState)) {
                 streaming = false;
             }
@@ -207,6 +228,7 @@ final class VoiceSkinController {
         if ("ks.voice.appearance".equals(event)) {
             appearanceHeard = true;
             applyAppearance(data);
+            syncOverlay(true);
             pushStateToView();
             return true;
         }
@@ -237,22 +259,32 @@ final class VoiceSkinController {
         appearanceHeard = false;
         overlayMode = "hidden";
         drawnMode = null;
+        drawnFullOpaque = false;
         voiceState = "idle";
+        assistantSlot = 0;
+        companionScreen = false;
         level = 0f;
         command = "";
         answer = "";
         latestTool = "";
         streaming = false;
         announcement = false;
-        speakerName = "";
-        speakerColor = 0;
+        clearSpeakerState();
+        speakerPictureCache.clear();
+        speakerPictureInFlightKey = "";
     }
 
     synchronized String drawnMode() {
         return drawnMode;
     }
 
+    synchronized boolean isFullOverlayOpaque() {
+        return backdropOpacity != null && backdropOpacity >= 1.0f;
+    }
+
     synchronized VoiceSkinState snapshotState() {
+        String cacheKey = speakerCacheKey(speakerId, speakerName);
+        Bitmap pic = showSpeakerPicture && !cacheKey.isEmpty() ? speakerPictureCache.get(cacheKey) : null;
         return new VoiceSkinState(
             voiceState,
             command,
@@ -262,6 +294,12 @@ final class VoiceSkinController {
             announcement,
             speakerName,
             speakerColor,
+            speakerId,
+            showSpeakerName,
+            showSpeakerPicture,
+            pic,
+            assistantSlot,
+            companionScreen,
             appearanceTheme,
             backdropOpacity,
             textScale,
@@ -271,11 +309,31 @@ final class VoiceSkinController {
         );
     }
 
+    private void clearSpeakerState() {
+        speakerName = "";
+        speakerId = "";
+        speakerColor = 0;
+        showSpeakerName = false;
+        showSpeakerPicture = false;
+        speakerHasPicture = false;
+    }
+
     private void applySettings(Map<String, Object> settings) {
         if (settings == null) return;
         Object tools = settings.get("voiceShowTools");
         if (tools instanceof Boolean) {
             showTools = (Boolean) tools;
+        }
+    }
+
+    private void applyVoiceStateMeta(Map<?, ?> map) {
+        if (map == null) return;
+        if (map.containsKey("companion")) {
+            companionScreen = Boolean.TRUE.equals(map.get("companion"));
+        }
+        if (map.containsKey("assistant")) {
+            Object raw = map.get("assistant");
+            assistantSlot = raw instanceof Number ? ((Number) raw).intValue() : 0;
         }
     }
 
@@ -296,6 +354,7 @@ final class VoiceSkinController {
                         synchronized (VoiceSkinController.this) {
                             if (currentGen == generation && host != null && ok && data instanceof Map && !appearanceHeard) {
                                 applyAppearance((Map<?, ?>) data);
+                                syncOverlay(true);
                                 pushStateToView();
                             }
                         }
@@ -325,21 +384,21 @@ final class VoiceSkinController {
                 streaming = false;
                 announcement = false;
                 voiceState = "idle";
-                speakerName = "";
-                speakerColor = 0;
+                assistantSlot = 0;
+                clearSpeakerState();
             }
         }
     }
 
-    private void syncOverlay() {
+    private void syncOverlay(boolean immediateSwap) {
         if (host == null) return;
         String want = selected && ("full".equals(overlayMode) || "docked".equals(overlayMode)) ? overlayMode : null;
-        if (want == null ? drawnMode == null : want.equals(drawnMode)) {
-            return;
-        }
-        drawnMode = want;
+        boolean wantFullOpaque = "full".equals(want) && isFullOverlayOpaque();
 
         if (want == null) {
+            if (drawnMode == null) return;
+            drawnMode = null;
+            drawnFullOpaque = false;
             try {
                 host.hideOverlay(OVERLAY_KEY);
             } catch (UnsupportedOperationException | IllegalStateException ignored) {}
@@ -347,16 +406,27 @@ final class VoiceSkinController {
             return;
         }
 
+        boolean modeUnchanged = want.equals(drawnMode);
+        boolean opaqueChanged = "full".equals(want) && wantFullOpaque != drawnFullOpaque;
+        if (modeUnchanged && !opaqueChanged) {
+            return;
+        }
+
+        drawnMode = want;
+        drawnFullOpaque = wantFullOpaque;
+
         boolean isDocked = "docked".equals(want);
-        OverlaySpec spec = buildOverlaySpec(isDocked);
+        boolean swapWithoutFade = immediateSwap && modeUnchanged && opaqueChanged;
+        OverlaySpec spec = buildOverlaySpec(isDocked, wantFullOpaque, swapWithoutFade);
         try {
             host.showOverlay(OVERLAY_KEY, spec, new SkinFactory(isDocked));
         } catch (UnsupportedOperationException | IllegalStateException ignored) {
             drawnMode = null;
+            drawnFullOpaque = false;
         }
     }
 
-    private OverlaySpec buildOverlaySpec(boolean docked) {
+    private OverlaySpec buildOverlaySpec(boolean docked, boolean opaqueFull, boolean immediateSwap) {
         if (docked) {
             OverlaySpec spec = OverlaySpec.at(OverlaySpec.BOTTOM)
                 .inset(compactDevice ? 10 : 18)
@@ -374,7 +444,12 @@ final class VoiceSkinController {
             .touchable(false)
             .closeOnBack(false);
         try {
-            spec.enter(OverlaySpec.FADE).exit(OverlaySpec.FADE).transitionDuration(260);
+            spec.enter(immediateSwap ? OverlaySpec.NONE : OverlaySpec.FADE)
+                .exit(OverlaySpec.FADE)
+                .transitionDuration(260);
+        } catch (LinkageError ignored) {}
+        try {
+            spec.opaque(opaqueFull);
         } catch (LinkageError ignored) {}
         return spec;
     }
@@ -422,40 +497,113 @@ final class VoiceSkinController {
 
     private void applyVoiceMatch(Map<?, ?> payload) {
         if (payload == null) {
-            speakerName = "";
-            speakerColor = 0;
+            clearSpeakerState();
             return;
         }
-        if (Boolean.FALSE.equals(payload.get("enabled")) || Boolean.FALSE.equals(payload.get("show"))) {
-            speakerName = "";
-            speakerColor = 0;
+        if (Boolean.FALSE.equals(payload.get("enabled"))) {
+            clearSpeakerState();
             return;
         }
+        boolean wantName = Boolean.TRUE.equals(payload.get("show"));
+        boolean wantPicture = Boolean.TRUE.equals(payload.get("showPicture"));
+        if (!wantName && !wantPicture) {
+            clearSpeakerState();
+            return;
+        }
+
         Object rawSpeaker = payload.get("speaker");
         String candidate = "";
+        String id = "";
         int parsedColor = 0;
+        boolean hasPicture = false;
         if (rawSpeaker instanceof Map) {
             Map<?, ?> speakerObj = (Map<?, ?>) rawSpeaker;
             candidate = nonEmptyString(speakerObj.get("name"));
             if (candidate.isEmpty()) {
                 candidate = nonEmptyString(speakerObj.get("personName"));
             }
+            Object rawId = speakerObj.get("id");
+            if (rawId != null) {
+                id = String.valueOf(rawId).trim();
+            }
             parsedColor = HearthPalette.parseHexColor(nonEmptyString(speakerObj.get("color")));
+            hasPicture = Boolean.TRUE.equals(speakerObj.get("picture"));
         } else if (rawSpeaker instanceof String) {
             candidate = ((String) rawSpeaker).trim();
         } else {
-            speakerName = "";
-            speakerColor = 0;
+            clearSpeakerState();
             return;
         }
+
         String lower = candidate.toLowerCase(Locale.ROOT);
         if (candidate.isEmpty() || "unknown".equals(lower) || "unavailable".equals(lower) || "none".equals(lower)) {
-            speakerName = "";
-            speakerColor = 0;
+            clearSpeakerState();
             return;
         }
+
         speakerName = candidate;
+        speakerId = id;
         speakerColor = parsedColor;
+        showSpeakerName = wantName;
+        showSpeakerPicture = wantPicture;
+        speakerHasPicture = hasPicture;
+
+        if (showSpeakerPicture && speakerHasPicture) {
+            maybeFetchSpeakerPicture(speakerId, speakerName);
+        }
+    }
+
+    private void maybeFetchSpeakerPicture(String expectedId, String expectedName) {
+        PluginHost h = this.host;
+        if (h == null) return;
+        final String cacheKey = speakerCacheKey(expectedId, expectedName);
+        if (cacheKey.isEmpty() || speakerPictureCache.containsKey(cacheKey) || cacheKey.equals(speakerPictureInFlightKey)) {
+            return;
+        }
+        speakerPictureInFlightKey = cacheKey;
+        final int currentGen = this.generation;
+        try {
+            h.executeCommand("getSpeakerPicture", Collections.<String, Object>emptyMap(), (ok, data, error) -> {
+                synchronized (VoiceSkinController.this) {
+                    if (cacheKey.equals(speakerPictureInFlightKey)) {
+                        speakerPictureInFlightKey = "";
+                    }
+                    if (currentGen != generation || host == null || !ok || !(data instanceof Map)) return;
+                    Map<?, ?> result = (Map<?, ?>) data;
+                    Object returnedIdObj = result.get("id");
+                    String returnedId = returnedIdObj == null ? "" : String.valueOf(returnedIdObj).trim();
+                    if (!expectedId.isEmpty() && !returnedId.isEmpty() && !expectedId.equals(returnedId)) {
+                        return;
+                    }
+                    Object rawB64 = result.get("data");
+                    if (!(rawB64 instanceof String) || ((String) rawB64).trim().isEmpty()) return;
+                    Bitmap decoded = decodeBase64Bitmap((String) rawB64);
+                    if (decoded == null) return;
+                    speakerPictureCache.put(cacheKey, decoded);
+                    if (cacheKey.equals(speakerCacheKey(speakerId, speakerName))) {
+                        pushStateToView();
+                    }
+                }
+            });
+        } catch (UnsupportedOperationException | IllegalStateException ignored) {
+            speakerPictureInFlightKey = "";
+        }
+    }
+
+    private static Bitmap decodeBase64Bitmap(String base64) {
+        try {
+            byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+            if (bytes == null || bytes.length == 0) return null;
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String speakerCacheKey(String id, String name) {
+        if (id != null && !id.isEmpty()) return id;
+        if (name != null && !name.isEmpty()) return name.toLowerCase(Locale.ROOT);
+        return "";
     }
 
     private static String nonEmptyString(Object value) {

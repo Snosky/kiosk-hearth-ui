@@ -122,6 +122,7 @@ public final class VoiceSkinControllerTest {
         testDistanceLegibilityTypography();
         testI18nStateLabels();
         testPluginLanguageResolutionAndLiveSwitching();
+        testVoiceMatchPictureOpaqueFastPathAndCompanion();
         System.out.println("VoiceSkinControllerTest passed.");
     }
 
@@ -398,5 +399,63 @@ public final class VoiceSkinControllerTest {
         } finally {
             Locale.setDefault(prevDefault);
         }
+    }
+
+    private static void testVoiceMatchPictureOpaqueFastPathAndCompanion() {
+        VoiceHost host = new VoiceHost();
+        VoiceSkinController ctrl = new VoiceSkinController(HearthPalette.OPT_WALNUT_HONEY);
+        ctrl.start(host, Collections.emptyMap(), false);
+
+        // Companion screen state + assistant slot 2
+        host.commands.get("getVoiceState").onResult(
+            true,
+            map("enabled", false, "companion", true, "assistant", 2, "state", "listening", "skinSelected", true, "overlay", "full"),
+            null
+        );
+        VoiceSkinState st = ctrl.snapshotState();
+        assert st.companionScreen;
+        assert st.assistantSlot == 2;
+        assert "full".equals(ctrl.drawnMode());
+        OverlaySpec initialFull = host.overlays.get(VoiceSkinController.OVERLAY_KEY);
+        assert initialFull != null && !initialFull.opaque();
+
+        // Background 100% triggers opaque(true) fast path on full overlay with NONE enter swap
+        ctrl.onEvent("ks.voice.appearance", map("theme", "dark", "background", 1.0, "textScale", 1.0, "reactive", true));
+        OverlaySpec opaqueFull = host.overlays.get(VoiceSkinController.OVERLAY_KEY);
+        assert opaqueFull != null && opaqueFull != initialFull && opaqueFull.opaque();
+        assert OverlaySpec.NONE.equals(opaqueFull.enter());
+
+        // Dropping background below 100% disables opaque(true)
+        ctrl.onEvent("ks.voice.appearance", map("theme", "dark", "background", 0.85, "textScale", 1.0, "reactive", true));
+        OverlaySpec translucentFull = host.overlays.get(VoiceSkinController.OVERLAY_KEY);
+        assert translucentFull != null && translucentFull != opaqueFull && !translucentFull.opaque();
+
+        // Voice Match with show=false and showPicture=true shows avatar only and triggers getSpeakerPicture
+        host.commands.remove("getSpeakerPicture");
+        ctrl.onEvent("ks.voice.match", map(
+            "enabled", true,
+            "show", false,
+            "showPicture", true,
+            "state", "recognized",
+            "speaker", map("id", "sp_42", "name", "Alex", "color", "#dca255", "picture", true)
+        ));
+        VoiceSkinState picOnly = ctrl.snapshotState();
+        assert "Alex".equals(picOnly.speakerName);
+        assert !picOnly.showSpeakerName;
+        assert picOnly.showSpeakerPicture;
+        assert host.commands.containsKey("getSpeakerPicture");
+
+        // Both show=true and showPicture=false keeps name pill without picture
+        ctrl.onEvent("ks.voice.match", map(
+            "enabled", true,
+            "show", true,
+            "showPicture", false,
+            "state", "recognized",
+            "speaker", map("id", "sp_42", "name", "Alex", "color", "#dca255", "picture", true)
+        ));
+        VoiceSkinState nameOnly = ctrl.snapshotState();
+        assert nameOnly.showSpeakerName && !nameOnly.showSpeakerPicture;
+
+        ctrl.stop();
     }
 }

@@ -1,0 +1,167 @@
+{
+  "icon": "mdi:home-variant",
+  "screen": [1280, 720],
+  "slots": {
+    "weather": {"domain": "weather", "count": 1},
+    "climates": {"domain": "climate", "count": 2},
+    "media": {"domain": "media_player", "count": 1, "prefer": ["playing", "living", "salon", "speaker"]},
+    "scenes": {"domain": ["scene", "script"], "count": 4, "recent": true},
+    "lights": {"domain": "light", "count": 16, "avoid": ["screen", "display", "backlight", "led", "indicator"]},
+    "sensors": {"domain": "sensor", "device_class": ["temperature", "humidity", "power", "energy"], "numeric": true, "count": 4}
+  },
+  "views": [
+    {
+      "path": "overview",
+      "title": "Overview",
+      "icon": "mdi:home-variant",
+      "max_columns": 3,
+      "fit": true,
+      "sections": [
+        {
+          "cards": [
+            {
+              "type": "plugin:hearth-ui/clock-weather",
+              "entity": "@weather.0",
+              "time_format": "auto",
+              "show_date": true,
+              "show_details": true,
+              "grid_options": {"columns": 12, "rows": 3}
+            },
+            {
+              "type": "plugin:hearth-ui/agenda",
+              "mode": "today_tomorrow",
+              "grid_options": {"columns": 12, "rows": "auto"}
+            }
+          ]
+        },
+        {
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Climate",
+              "icon": "mdi:thermostat"
+            },
+            {
+              "for_each": "climates",
+              "limit": 1,
+              "type": "plugin:hearth-ui/thermostat",
+              "entity": "@item",
+              "show_header": true,
+              "show_current_temp": true,
+              "show_hvac_modes": true,
+              "grid_options": {"columns": 12, "rows": "auto"}
+            },
+            {
+              "type": "heading",
+              "heading": "Quick Actions",
+              "icon": "mdi:lightning-bolt"
+            },
+            {
+              "for_each": "scenes",
+              "limit": 4,
+              "type": "button",
+              "entity": "@item",
+              "grid_options": {"columns": 6, "rows": 2}
+            }
+          ]
+        },
+        {
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Media",
+              "icon": "mdi:music"
+            },
+            {
+              "type": "plugin:hearth-ui/media-player",
+              "entity": "@media.0",
+              "layout": "default",
+              "show_artwork": true,
+              "show_controls": true,
+              "show_volume": true,
+              "grid_options": {"columns": 12, "rows": "auto"}
+            },
+            {
+              "type": "heading",
+              "heading": "Environment",
+              "icon": "mdi:gauge"
+            },
+            {
+              "for_each": "sensors",
+              "limit": 4,
+              "type": "plugin:hearth-ui/sensor",
+              "entity": "@item",
+              "layout": "compact",
+              "grid_options": {"columns": 6, "rows": 1}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "lights",
+      "title": "Lights",
+      "icon": "mdi:lightbulb-group",
+      "max_columns": "auto",
+      "sections": [
+        {
+          "for_each": "lights",
+          "by": "area",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "@area",
+              "icon": "mdi:lightbulb-outline"
+            },
+            {
+              "for_each": "@group",
+              "type": "tile",
+              "entity": "@item",
+              "name": "@name",
+              "grid_options": {"columns": 6, "rows": 1}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "climate",
+      "title": "Climate",
+      "icon": "mdi:thermostat",
+      "max_columns": 2,
+      "sections": [
+        {
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Thermostats",
+              "icon": "mdi:thermostat"
+            },
+            {
+              "for_each": "climates",
+              "type": "plugin:hearth-ui/thermostat",
+              "entity": "@item",
+              "show_header": true,
+              "show_current_temp": true,
+              "show_hvac_modes": true,
+              "grid_options": {"columns": 6, "rows": "auto"}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "docks": [
+    {
+      "id": "navigation",
+      "edge": "bottom",
+      "style": "floating",
+      "alignment": "center",
+      "cards": [
+        {
+          "type": "navigation"
+        }
+      ]
+    }
+  ]
+}

@@ -362,5 +362,52 @@ class AssetsTest(unittest.TestCase):
                 self.assertEqual(depth, 0, f"Unbalanced '(' in hearth-qr-code.json: {text}")
 
 
+    def test_2026_12_45_features_and_templates(self) -> None:
+        manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest.get("minAppVersion"), "2026.12.45")
+        self.assertIn("visualizer", manifest.get("capabilities", []))
+        self.assertIn("dashboard.template", manifest.get("capabilities", []))
+
+        templates = {t["key"]: t for t in manifest.get("dashboard", {}).get("templates", [])}
+        for key in ("hearth-tablet", "hearth-compact"):
+            self.assertIn(key, templates)
+            tpl_file = ROOT / "assets" / templates[key]["template"]
+            preview_file = ROOT / "assets" / templates[key]["preview"]
+            self.assertTrue(tpl_file.is_file())
+            self.assertTrue(preview_file.is_file())
+            tpl_data = json.loads(tpl_file.read_text(encoding="utf-8"))
+            self.assertIn("slots", tpl_data)
+            self.assertIn("views", tpl_data)
+
+        for thumb in ("ember-bars.png", "organic-wave.png"):
+            thumb_path = ROOT / "assets" / "visualizers" / thumb
+            self.assertTrue(thumb_path.is_file())
+            self.assertLessEqual(thumb_path.stat().st_size, 256 * 1024)
+
+        tile_raw = (ROOT / "assets" / "cards" / "hearth-tile.json").read_text(encoding="utf-8")
+        for token in ("config.show_name", "config.icon_scale", "config.vertical", "config.layout", "size.pad"):
+            self.assertIn(token, tile_raw)
+
+        btn_raw = (ROOT / "assets" / "cards" / "hearth-button.json").read_text(encoding="utf-8")
+        for token in ("config.show_icon", "config.show_name", "config.show_state", "config.icon_scale", "config.layout"):
+            self.assertIn(token, btn_raw)
+
+        heading_raw = (ROOT / "assets" / "cards" / "hearth-heading.json").read_text(encoding="utf-8")
+        self.assertIn("config.alignment", heading_raw)
+
+        clock_raw = (ROOT / "assets" / "cards" / "hearth-clock-weather.json").read_text(encoding="utf-8")
+        self.assertIn("config.clock_font", clock_raw)
+        self.assertIn('"font":', clock_raw)
+
+        agenda_raw = (ROOT / "assets" / "cards" / "hearth-agenda.json").read_text(encoding="utf-8")
+        self.assertIn("ev.hidden != true", agenda_raw)
+        self.assertIn("find(calendars ?? []", agenda_raw)
+
+        media_raw = (ROOT / "assets" / "cards" / "hearth-media-player.json").read_text(encoding="utf-8")
+        self.assertIn("use_kiosk", media_raw)
+        self.assertIn('"action": "player"', media_raw)
+        self.assertIn("app_or_src", media_raw)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -408,6 +408,24 @@ class AssetsTest(unittest.TestCase):
         self.assertIn('"action": "player"', media_raw)
         self.assertIn("app_or_src", media_raw)
 
+    def test_no_card_template_uses_expressions_inside_padding_or_margin_arrays(self) -> None:
+        def check(node, filename: str) -> None:
+            if isinstance(node, dict):
+                for key, val in node.items():
+                    if key in ("padding", "margin") and isinstance(val, list):
+                        for elem in val:
+                            self.assertFalse(
+                                isinstance(elem, str) and elem.startswith("="),
+                                f"{filename} uses unsupported expression {elem!r} inside {key} array",
+                            )
+                    check(val, filename)
+            elif isinstance(node, list):
+                for item in node:
+                    check(item, filename)
+
+        for tpl_path in sorted((ROOT / "assets" / "cards").glob("*.json")):
+            check(json.loads(tpl_path.read_text(encoding="utf-8")), tpl_path.name)
+
 
 if __name__ == "__main__":
     unittest.main()

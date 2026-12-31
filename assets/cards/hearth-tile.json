@@ -44,7 +44,7 @@
       },
       "padding": [
         0,
-        "=pad_x"
+        14
       ],
       "visible": "=!is_vert && !is_sq",
       "child": {
@@ -113,7 +113,7 @@
       },
       "padding": [
         10,
-        "=pad_x"
+        14
       ],
       "visible": "=is_vert",
       "child": {

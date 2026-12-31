@@ -4,9 +4,10 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.12.1 (2026-12-31)</small>
+## <small>0.12.2-beta.0 (2026-12-31)</small>
 
-* fix(skins): restore static padding arrays in hearth-tile template ([1361ace](https://github.com/Snosky/kiosk-hearth-ui/commit/1361ace))
+* fix(cards): fix media-player auto-height stack and flex layout ([65d50c7](https://github.com/Snosky/kiosk-hearth-ui/commit/65d50c7))
+* docs(cards): document QR code Wi-Fi shorthand and add content placeholder ([d807c65](https://github.com/Snosky/kiosk-hearth-ui/commit/d807c65))
 
 ## 0.12.0 (2026-12-31)
 

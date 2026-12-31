@@ -4,7 +4,7 @@
 >
 > This project is developed with the help of **Artificial Intelligence (AI)** for architecture, code generation, UI/UX design tokens, localization, and documentation. All changes are reviewed, tested, and curated by human maintainers.
 
-**Hearth UI** is an open-source, multilingual **Design System plugin** for **Kiosk Satellite** native dashboards (**Kiosk Satellite `2026.12.12`+**). It provides a curated collection of warm, tactile **skins (themes)**, **reusable native cards**, an **organic Voice Skin**, and **interactive native modals** designed to elevate your Kiosk Assistant experience while complementing Kiosk Satellite's built-in cards.
+**Hearth UI** is an open-source, multilingual **Design System plugin** for **Kiosk Satellite** native dashboards (**Kiosk Satellite `2026.12.45`+**). It provides a curated collection of warm, tactile **skins (themes)**, **reusable native cards**, **starter dashboard templates**, **Now Playing music visualizers**, **organic Voice Skins**, and **interactive native modals** designed to elevate your Kiosk Assistant experience while complementing Kiosk Satellite's built-in cards.
 
 Its visual identity is inherited from the **HomeAssitantAI** (*Maison Warm*) project: a modern, cozy **Warm Bento** aesthetic combining soft matte surfaces, subtle **Warm Glass** highlights, high-contrast typography, and organic color palettes.
 
@@ -22,35 +22,41 @@ Selectable directly in **Settings > Native Dashboards > User Interface > Skin**,
 | `bronze-espresso` | **Hearth UI - Bronze & Espresso** | Ivory parchment `#f6f2ec` · Accent `#9a6338` | Espresso `#12100e` · Accent `#d49b6a` |
 | `warm-stone` | **Hearth UI - Warm Stone** | Soft limestone `#f3f2ee` · Accent `#527268` | Warm slate `#101212` · Accent `#89b5a6` |
 
-### 🧩 2. Reusable Native Cards (`dashboard.card`)
+### 🧩 2. Reusable Native Cards (`dashboard.card`) & Starter Templates (`dashboard.template`)
 Modular, per-card configurable cards built for any Home Assistant setup:
 - **Hearth UI - Thermostat** — Current temperature, optional icon/title, responsive `xs`–`2xl` size variants, HVAC mode controls, and tactile native setpoint sheet (`openClimate`).
-- **Hearth UI - Clock & Weather** — Localized Auto / 24h / 12h clock with optional seconds (`show_seconds`), full date, and weather conditions pill (temperature, condition, humidity, wind) with adjustable text scale (`font_scale`) and `dashboard.cards` visibility-aware updates.
+- **Hearth UI - Clock & Weather** — Localized Auto / 24h / 12h clock with optional seconds (`show_seconds`), selectable Kiosk Satellite native clock fonts (`clock_font`: Oswald, Rubik, Nunito, Inter, Roboto Slab, LCD, Casual, Mono), full date, and weather conditions pill with `dashboard.cards` visibility-aware updates.
 - **Hearth UI - Dropdown** — Tactile native picker modal (`openDropdown`) for `input_select` and `select` entities with optional compact mode.
 - **Hearth UI - Alarm & PIN** — Alarm panel status, configurable list of opening sensors (`openings`) rendered with Kiosk Satellite's adaptive fit-list (`Garage, Patio +2`), optional pause entity, and tactile native PIN keypad modal (`openAlarmKeypad`) with live entry/arming countdown.
-- **Hearth UI - Agenda** — Auto-sizing (`rows: "auto"`) merged Today & Tomorrow calendar view (auto-discovers Home Assistant calendars) with color dots and tap navigation (`ks://calendar/week`).
-- **Hearth UI - Tile** — Customizable entity tile (horizontal/vertical layout, level progress bar, explicit icon/title/state sizes, alignment, weight, line height, letter spacing, and theme-harmonized semantic color variants with state rules).
-- **Hearth UI - Button** — Tactile customizable button (vertical/horizontal layout, fan spin animation, optional state line, full typography controls, and semantic color variants with state rules).
-- **Hearth UI - Heading** — Section heading with optional icon, subtitle, right-side badge (`{{ }}` template ready), surface style (`none` / `divider` / `pill` / `card`), typography controls, and semantic color variants.
-- **Hearth UI - Sensor** — Highlighted sensor value card (stacked/compact layout, unit toggle, decimal rounding, optional `last_changed`/custom subtitle, linear min/max gauge bar, typography controls, and semantic state rules).
-- **Hearth UI - Text & Template** — Auto-sizing (`rows: "auto"`) free text or multiline Home Assistant `{{ }}` template card with optional icon/title header, full typography controls, and semantic color variants.
+- **Hearth UI - Agenda** — Auto-sizing (`rows: "auto"`) merged Today & Tomorrow calendar view with live Kiosk Satellite calendar chip colors (`calendars`), per-user privacy (`user.state`), per-card calendar selection (`getCardSettings`), and tap navigation (`ks://calendar/week`).
+- **Hearth UI - Media Player** — Tactile media player supporting both Home Assistant `media_player` entities and **This kiosk's player** (`player.*` when left blank), with artwork background, progress bar, volume slider, and smart app/source title fallback.
+- **Hearth UI - Queue** — Live playback queue (`player.queue`) with tap-to-play track switching and artwork thumbnails.
+- **Hearth UI - QR Code** — 100% offline themed QR code generator (`CardRenderer` texture) with vertical and horizontal layouts.
+- **Hearth UI - Tile / Button / Heading / Sensor / Text & Template / Button Bar** — Customizable Warm Bento building blocks with typography controls and semantic state variants.
+- **Starter Dashboard Templates (`Start from template`)** — **Hearth UI - Tablet** (`1280×720`) and **Hearth UI - Compact** (`960×480`), auto-populated with your Home Assistant areas and entities and paired with the *Walnut & Honey* skin.
 
-### 🎙️ 3. Four Themed Organic Voice Skin Plugins (`voice.skin` + `voice.text` + `voice.match`)
+### 🎵 3. Now Playing Music Visualizers (`visualizer`)
+Selectable in **Settings > Media Player > Visualizer** (Kiosk Satellite `2026.12.45`+):
+- **Hearth UI - Ember Bars** — Mirrored tactile spectrum capsules with floating peak dots and a bass-reactive warm ember glow.
+- **Hearth UI - Organic Wave** — Four layered audio-reactive ribbons bridging Hearth UI's organic Voice Skin aesthetic into Now Playing.
+- Zero per-frame allocations, automatic layout/panel awareness (`stage.focus()`), and automatic idle halt on pause.
+
+### 🎙️ 4. Four Themed Organic Voice Skin Plugins (`voice.skin` + `voice.text` + `voice.match`)
 - One dedicated companion Voice Skin plugin per Hearth UI color theme so you can assign them independently to **Assistant 1** and **Assistant 2** (with zero palette settings):
   - `hearth-ui-voice-walnut-honey` — **Hearth UI - Walnut & Honey**
   - `hearth-ui-voice-nocturnal-plum` — **Hearth UI - Nocturnal Plum**
   - `hearth-ui-voice-bronze-espresso` — **Hearth UI - Bronze & Espresso**
   - `hearth-ui-voice-warm-stone` — **Hearth UI - Warm Stone**
-- Smooth, reactive audio wave with live transcription, optional tool activity badge, and native Voice Match speaker badge (follows Kiosk Satellite's *Show who is talking* setting).
+- Smooth, reactive audio wave with live transcription, optional tool activity badge, **Voice Match speaker name & circular profile picture** (`getSpeakerPicture` with initial monogram fallback), **opaque full-screen fast path** (`OverlaySpec.opaque(true)` at 100% backdrop), and **companion screen** support.
 
-### 🤝 4. Designed to Complement Native Kiosk Satellite Cards
+### 🤝 5. Designed to Complement Native Kiosk Satellite Cards
 Rather than duplicating features that Kiosk Satellite handles natively, Hearth UI skins automatically style and enhance Kiosk Satellite's built-in dashboard features:
-- **Timers card (`2026.12.11`+)** — Native Bar / Fill / Ring / Flip Clock styles, quick timers, and Audio-only mode inherit Hearth UI colors, corners, and typography out of the box.
-- **Colors by state (`2026.12.11`+)** — Hearth UI's Tile and Button skin templates honor conditional icon and background colors across active, off, closed, and unavailable states.
-- **Return when idle & Dock alignment (`2026.12.12`+)** — Compact Hearth UI cards work natively in aligned top/bottom/side docks and dashboards with automatic idle return.
-- **Badges, Entities, Glance, Cover, Pill & Media Player** — Styled cohesively by all four Hearth UI skins without redundant plugin wrappers.
+- **Tile, Button & Heading skin templates** — Honor Kiosk Satellite's native `show_name`, `show_icon`, `show_state`, `icon_scale`, `alignment`, `vertical` / `square` layouts, `size.pad`, and **Colors and icons by state** (including `2026.12.45` **Flash** pulse/blink alerts).
+- **Timers, To-do, Calendar & Energy Flow cards** — Native controls inherit Hearth UI colors, squircle corners, and Plus Jakarta Sans typography out of the box.
+- **Return when idle & Dock alignment** — Compact Hearth UI cards work natively in aligned top/bottom/side docks and Compass navigation.
+- **Badges, Entities, Glance, Cover, Pill & Mini Media Player** — Styled cohesively by all four Hearth UI skins without redundant plugin wrappers.
 
-### 🌍 5. Public, Multilingual & Offline-First
+### 🌍 6. Public, Multilingual & Offline-First
 - **Multilingual (i18n)** — English (`en`) and French (`fr`) bundled in `assets/i18n/`, with `Auto` language detection (Kiosk Satellite / device locale / Home Assistant language) or manual override.
 - **100% Offline** — Bundled fonts, icons, and assets with zero external CDN dependencies.
 - **Touch-Friendly** — Minimum `44dp` touch targets, scalable typography, and high-contrast Light/Dark palettes.

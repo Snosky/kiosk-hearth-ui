@@ -4,9 +4,15 @@ All notable changes to **Hearth UI** will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
-## <small>0.11.7 (2026-12-25)</small>
+## 0.12.0 (2026-12-31)
 
-* fix(cards): center QR code vertical layout content vertically ([132b758](https://github.com/Snosky/kiosk-hearth-ui/commit/132b758))
+* docs: update README for Kiosk Satellite 2026.12.45 features ([7c5df0c](https://github.com/Snosky/kiosk-hearth-ui/commit/7c5df0c))
+* feat(cards): add Now Playing music visualizers (Ember Bars and Organic Wave) ([d90457e](https://github.com/Snosky/kiosk-hearth-ui/commit/d90457e))
+* feat(cards): upgrade Agenda, Media Player, Clock font, and skin card looks ([6a7c6cc](https://github.com/Snosky/kiosk-hearth-ui/commit/6a7c6cc))
+* feat(skins): add starter dashboard templates and target Kiosk Satellite 2026.12.45 ([5902f8b](https://github.com/Snosky/kiosk-hearth-ui/commit/5902f8b))
+* feat(tools): enforce UTF-8 javac, template checks, and capability minAppVersion ([88cf3f7](https://github.com/Snosky/kiosk-hearth-ui/commit/88cf3f7))
+* feat(voice): add Voice Match profile picture, opaque fast path, and companion support ([915cc05](https://github.com/Snosky/kiosk-hearth-ui/commit/915cc05))
+* chore(sdk): sync Kiosk Satellite SDK 1 interfaces to 2026.12.45 ([1ea033f](https://github.com/Snosky/kiosk-hearth-ui/commit/1ea033f))
 
 ## 0.11.0 (2026-12-25)
 
